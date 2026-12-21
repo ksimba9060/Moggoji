@@ -3,7 +3,7 @@ import { Button, Card, Empty, Notice, PageTitle } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMyPrayers } from '../../lib/prayers'
 import { errorMessage } from '../../lib/supabase'
-import { useCurrentWeek, weekLabel, weekNumber } from '../../lib/week'
+import { useCurrentWeek, weekLabel } from '../../lib/week'
 
 /** 내 기도제목 모아 보기 — 지난 기도의 흐름 */
 export default function MyPrayers() {
@@ -34,7 +34,7 @@ export default function MyPrayers() {
             <Link to={p.week_start === thisWeek ? '/prayers' : `/prayers?week=${p.week_start}`} className="block">
               <Card className="transition hover:shadow-md">
                 <p className="mb-1.5 text-xs font-semibold text-navy/50">
-                  {weekLabel(p.week_start)} · {weekNumber(p.week_start)}주차
+                  {weekLabel(p.week_start)}
                 </p>
                 <p className="whitespace-pre-wrap break-words leading-relaxed">{p.content}</p>
               </Card>

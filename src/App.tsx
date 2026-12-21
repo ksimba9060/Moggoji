@@ -10,6 +10,9 @@ import Settings from './pages/Settings'
 import Placeholder from './pages/Placeholder'
 import Members from './pages/leader/Members'
 import Prayers from './pages/prayers/Prayers'
+import Events from './pages/events/Events'
+import EventDetail from './pages/events/EventDetail'
+import Photos from './pages/photos/Photos'
 import MyPrayers from './pages/prayers/MyPrayers'
 
 // GitHub Pages는 서버 라우팅을 지원하지 않으므로 HashRouter(/#/prayers)를 씁니다.
@@ -32,9 +35,9 @@ export default function App() {
             <Route path="prayers" element={<Prayers />} />
             <Route path="prayers/me" element={<MyPrayers />} />
             <Route path="prayers/share" element={<Placeholder title="기도제목 카드 공유" accent="mustard" desc="카드 이미지를 만들어 카톡으로 공유해요." />} />
-            <Route path="events" element={<Placeholder title="목장 일정" accent="blue" />} />
-            <Route path="events/:id" element={<Placeholder title="일정 상세" accent="blue" />} />
-            <Route path="photos" element={<Placeholder title="사진첩" accent="coral" />} />
+            <Route path="events" element={<Events />} />
+            <Route path="events/:id" element={<EventDetail />} />
+            <Route path="photos" element={<Photos />} />
             <Route path="sarangbang" element={<Placeholder title="사랑방" accent="green" />} />
             <Route path="more" element={<More />} />
             <Route path="settings" element={<Settings />} />
@@ -43,7 +46,7 @@ export default function App() {
             <Route path="leader" element={<RequireLeader />}>
               <Route path="members" element={<Members />} />
               <Route path="visits" element={<Placeholder title="심방 일지" accent="coral" />} />
-              <Route path="events" element={<Placeholder title="일정 관리" accent="blue" />} />
+              <Route path="events" element={<Navigate to="/events" replace />} />
               <Route path="sarangbang" element={<Placeholder title="사랑방 편성" accent="green" />} />
               <Route path="sync" element={<Placeholder title="구글 독스 동기화" accent="mustard" />} />
             </Route>

@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => {
   return {
     base,
     define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+    build: { chunkSizeWarningLimit: 800 },
     plugins: [
       react(),
       tailwindcss(),

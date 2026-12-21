@@ -1,9 +1,15 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, Card, CardTitle, Empty } from '../components/ui'
 import { Friend } from '../components/Friend'
 import { useAuth } from '../auth/AuthProvider'
 import { useWeekPrayers } from '../lib/prayers'
-import { useCurrentWeek, weekShortLabel } from '../lib/week'
+import { useCurrentWeek, useToday, weekShortLabel } from '../lib/week'
+import { splitEvents, useEvents } from '../lib/events'
+import { usePhotos } from '../lib/photos'
+import { EventList } from './events/Events'
+import { PhotoGrid } from './photos/PhotoGrid'
+import { PhotoViewer } from './photos/PhotoViewer'
 
 export default function Home() {
   const { profile } = useAuth()
@@ -17,20 +23,13 @@ export default function Home() {
 
       <PrayerCard />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardTitle accent="blue">다가오는 일정</CardTitle>
-          <Empty color="blue" title="등록된 일정이 없어요" />
-        </Card>
-        <Card>
-          <CardTitle accent="green">내 사랑방</CardTitle>
-          <Empty color="green" title="아직 편성 전이에요" />
-        </Card>
-      </div>
+      <UpcomingCard />
+
+      <RecentPhotosCard />
 
       <Card>
-        <CardTitle accent="coral">최근 사진</CardTitle>
-        <Empty color="coral" title="첫 사진을 기다리고 있어요" />
+        <CardTitle accent="green">내 사랑방</CardTitle>
+        <Empty color="green" title="아직 편성 전이에요" />
       </Card>
     </div>
   )
@@ -80,6 +79,58 @@ function PrayerCard() {
           {mine ? '모두 보기' : '기도제목 쓰기'}
         </Button>
       </div>
+    </Card>
+  )
+}
+
+function UpcomingCard() {
+  const events = useEvents()
+  const today = useToday()
+  const upcoming = splitEvents(events.data ?? [], today).upcoming.slice(0, 3)
+  return (
+    <section>
+      <div className="mb-2 flex items-center justify-between px-1">
+        <h2 className="flex items-center gap-2 font-display text-lg">
+          <span className="inline-block size-2.5 rounded-full bg-blue" aria-hidden="true" />
+          다가오는 일정
+        </h2>
+        <Link to="/events" className="text-sm text-navy/50 hover:text-navy">
+          전체 ›
+        </Link>
+      </div>
+      {events.isPending ? null : upcoming.length === 0 ? (
+        <Card>
+          <Empty color="blue" title="다가오는 일정이 없어요" />
+        </Card>
+      ) : (
+        <EventList events={upcoming} today={today} />
+      )}
+    </section>
+  )
+}
+
+function RecentPhotosCard() {
+  const photos = usePhotos()
+  const recent = photos.data?.slice(0, 6) ?? []
+  const [open, setOpen] = useState<number | null>(null)
+  return (
+    <Card>
+      <CardTitle
+        accent="coral"
+        action={
+          <Link to="/photos" className="text-sm text-navy/50 hover:text-navy">
+            사진첩 ›
+          </Link>
+        }
+      >
+        최근 사진
+      </CardTitle>
+      {photos.isPending ? null : recent.length === 0 ? (
+        <Empty color="coral" title="첫 사진을 기다리고 있어요" />
+      ) : (
+        <PhotoGrid photos={recent} onOpen={setOpen} />
+      )}
+      {open !== null && <PhotoViewer photos={recent} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
     </Card>
   )
 }
