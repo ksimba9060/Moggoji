@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, Card, CardTitle, Empty } from '../components/ui'
 import { Friend } from '../components/Friend'
+import { FriendsTogether } from '../components/FriendsTogether'
 import { useAuth } from '../auth/AuthProvider'
 import { useWeekPrayers } from '../lib/prayers'
 import { useCurrentWeek, useToday, weekShortLabel } from '../lib/week'
@@ -14,14 +15,9 @@ import { PhotoGrid } from './photos/PhotoGrid'
 import { PhotoViewer } from './photos/PhotoViewer'
 
 export default function Home() {
-  const { profile } = useAuth()
-
   return (
     <div className="flex flex-col gap-4">
-      <div className="px-1 pt-2 pb-1">
-        <p className="text-sm text-navy/60">{profile ? `${profile.display_name}님, 반가워요` : '모꼬지 목장에 오신 걸 환영해요'}</p>
-        <h1 className="font-display text-2xl">오늘도 함께해요!</h1>
-      </div>
+      <Welcome />
 
       <PrayerCard />
 
@@ -31,6 +27,37 @@ export default function Home() {
 
       <MyRoomCard />
     </div>
+  )
+}
+
+const VERSE = [
+  '여호와께서 내게 이르시되',
+  '너는 아이라 말하지 말고',
+  '내가 너를 누구에게 보내든지 너는 가며',
+  '내가 네게 무엇을 명령하든지 너는 말할지니라',
+]
+
+function Welcome() {
+  return (
+    <section className="flex min-h-[58svh] flex-col items-center justify-center px-2 pt-6 pb-8 text-center lg:min-h-0 lg:py-10">
+      <FriendsTogether className="w-full max-w-[22rem]" />
+      <h1 className="mt-6 font-display text-[1.75rem] leading-snug">
+        환영합니다!
+        <br />
+        모꼬지 목장입니다.
+      </h1>
+      <figure className="mt-5 w-full max-w-[22rem]">
+        {/* 뜻이 끊기지 않게 구절 단위로 줄을 나눠요 */}
+        <blockquote className="text-[0.85rem] leading-[1.8] break-keep text-navy/65">
+          {VERSE.map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </blockquote>
+        <figcaption className="mt-2 text-xs font-semibold tracking-wide text-navy/45">예레미야 1:7</figcaption>
+      </figure>
+    </section>
   )
 }
 
