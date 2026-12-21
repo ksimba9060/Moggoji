@@ -399,6 +399,7 @@ function MemberActions({
         >
           비밀번호 초기화
         </Button>
+        <span className="flex-1" />
         <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending || !name.trim()}>
           {save.isPending ? '저장 중…' : '저장'}
         </Button>
@@ -420,7 +421,7 @@ function MemberActions({
           </Button>
         )}
       </div>
-      {saved && <span className="-mt-1 text-xs text-navy/40">저장했어요.</span>}
+      {saved && <span className="-mt-1 self-end text-xs text-navy/40">저장했어요.</span>}
       {!isMe && !member.active && (
         <Button variant="soft" size="sm" className="self-start" disabled={setActive.isPending} onClick={() => setActive.mutate(true)}>
           다시 활성화

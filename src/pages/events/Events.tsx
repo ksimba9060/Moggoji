@@ -100,9 +100,10 @@ export default function Events() {
 }
 
 /** 일정 목록 — 지난 일정은 흐리게 */
-export function EventList({ events, today, muted }: { events: EventRow[]; today: string; muted?: boolean }) {
+/** plain: 흰 카드 안에 넣을 때 (칸마다 카드 대신 구분선) */
+export function EventList({ events, today, muted, plain }: { events: EventRow[]; today: string; muted?: boolean; plain?: boolean }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className={plain ? 'flex flex-col gap-3' : 'flex flex-col gap-2'}>
       {events.map((e) => {
         const md = monthDay(e.start_date)
         const ended = (e.end_date ?? e.start_date) < today
@@ -111,7 +112,10 @@ export function EventList({ events, today, muted }: { events: EventRow[]; today:
         const isToday = e.start_date === today && !e.end_date
         return (
           <li key={e.id}>
-            <Link to={`/events/${e.id}`} className={`flex items-center gap-4 rounded-card bg-white p-4 shadow-soft transition hover:shadow-md ${dim ? 'opacity-70' : ''}`}>
+            <Link
+              to={`/events/${e.id}`}
+              className={`flex items-center gap-4 transition ${plain ? '' : 'rounded-card bg-white p-4 shadow-soft hover:shadow-md'} ${dim ? 'opacity-70' : ''}`}
+            >
               <div className={`flex w-14 shrink-0 flex-col items-center rounded-2xl py-2 ${dim ? 'bg-navy/5' : 'bg-blue/10'}`}>
                 <span className="text-xs text-navy/55">{md.month}월</span>
                 <span className="font-display text-2xl leading-none">{md.day}</span>

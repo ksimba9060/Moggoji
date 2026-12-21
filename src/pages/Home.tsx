@@ -110,24 +110,23 @@ function UpcomingCard() {
   const today = useToday()
   const upcoming = splitEvents(events.data ?? [], today).upcoming.slice(0, 3)
   return (
-    <section>
-      <div className="mb-2 flex items-center justify-between px-1">
-        <h2 className="flex items-center gap-2 font-display text-lg">
-          <span className="inline-block size-2.5 rounded-full bg-blue" aria-hidden="true" />
-          다가오는 일정
-        </h2>
-        <Link to="/events" className="text-sm text-navy/50 hover:text-navy">
-          전체 ›
-        </Link>
-      </div>
+    <Card>
+      <CardTitle
+        accent="blue"
+        action={
+          <Link to="/events" className="text-sm text-navy/50 hover:text-navy">
+            전체 ›
+          </Link>
+        }
+      >
+        다가오는 일정
+      </CardTitle>
       {events.isPending ? null : upcoming.length === 0 ? (
-        <Card>
-          <Empty color="blue" title="다가오는 일정이 없어요" />
-        </Card>
+        <Empty color="blue" title="다가오는 일정이 없어요" />
       ) : (
-        <EventList events={upcoming} today={today} />
+        <EventList events={upcoming} today={today} plain />
       )}
-    </section>
+    </Card>
   )
 }
 
