@@ -46,10 +46,21 @@ export default function Visits() {
     return null
   }, [period, from, to, today])
 
-  // 날짜 순(같은 날은 쓴 순서)으로 1회차, 2회차, …
+  // 목원별로 날짜 순(같은 날은 쓴 순서) 몇 번째 심방인지: rounds.get(visitId)?.get(memberId)
   const rounds = useMemo(() => {
     const sorted = [...(visits.data ?? [])].sort((a, b) => a.visit_date.localeCompare(b.visit_date) || a.created_at.localeCompare(b.created_at))
-    return new Map(sorted.map((v, i) => [v.id, i + 1]))
+    const count = new Map<string, number>()
+    const out = new Map<string, Map<string, number>>()
+    for (const v of sorted) {
+      const per = new Map<string, number>()
+      for (const m of v.memberIds) {
+        const n = (count.get(m) ?? 0) + 1
+        count.set(m, n)
+        per.set(m, n)
+      }
+      out.set(v.id, per)
+    }
+    return out
   }, [visits.data])
 
   const list = (visits.data ?? []).filter(
@@ -118,12 +129,13 @@ export default function Visits() {
               <Field label="까지" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
             </div>
           )}
-          {memberFilter && (
-            <p className="text-sm">
-              <b>{nameOf(memberFilter)}</b>님의 심방 기록 {list.length}건
-            </p>
-          )}
         </Card>
+
+        {visits.data && (
+          <p className="-my-1 px-1 text-right text-sm text-navy/55">
+            {memberFilter ? `${nameOf(memberFilter)} 심방` : '전체 심방'} 총 <b className="text-navy">{list.length}회</b>
+          </p>
+        )}
 
         {visits.isError && <Notice>{errorMessage(visits.error)}</Notice>}
         {visits.isPending && <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>}
@@ -164,8 +176,8 @@ function VisitCard({
   onEdit,
 }: {
   visit: Visit
-  /** 날짜 순서로 몇 번째 심방인지 */
-  round?: number
+  /** 목원별로 몇 번째 심방인지 */
+  round?: Map<string, number>
   nameOf: (id: string) => string
   mine: boolean
   onMember: (id: string) => void
@@ -180,13 +192,13 @@ function VisitCard({
       <Card>
         <div className="mb-2 flex flex-wrap items-baseline gap-1.5">
           <span className="font-display">{dateKo(visit.visit_date, true)}</span>
-          {round && <span className="text-xs text-navy/40">{round}회차</span>}
           {visit.place && <span className="text-sm text-navy/50">· {visit.place}</span>}
         </div>
         <div className="mb-3 flex flex-wrap gap-1.5">
           {visit.memberIds.map((id) => (
             <button key={id} type="button" onClick={() => onMember(id)} className="rounded-md bg-coral/10 px-2 py-0.5 text-sm hover:bg-coral/20">
               {nameOf(id)}
+              {round?.get(id) && <span className="ml-1 text-xs text-navy/45">{round.get(id)}회차</span>}
             </button>
           ))}
         </div>
