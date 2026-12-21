@@ -22,7 +22,7 @@ export default function Photos() {
 
   return (
     <>
-      <PageTitle>사진첩</PageTitle>
+      <PageTitle>앨범</PageTitle>
       <div className="flex flex-col gap-4">
         <PhotoUploader />
 

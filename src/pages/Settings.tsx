@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { Button, Card, CardTitle, Field, Notice, PageTitle } from '../components/ui'
 import { useAuth } from '../auth/AuthProvider'
 import { formatPhoneInput, isValidPhone } from '../lib/auth'
@@ -9,9 +8,6 @@ export default function Settings() {
   const { profile } = useAuth()
   return (
     <>
-      <Link to="/more" className="mb-2 inline-block text-sm text-navy/50 hover:text-navy">
-        ‹ 마이페이지
-      </Link>
       <PageTitle>내 정보 수정</PageTitle>
       {profile && <MyInfoCard key={profile.id + (profile.phone ?? '') + (profile.birthday ?? '')} />}
     </>

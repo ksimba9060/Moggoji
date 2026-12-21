@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { Friend } from '../components/Friend'
-import { Badge, Card } from '../components/ui'
+import { Badge, Card, PageTitle } from '../components/ui'
 import { leaderMenu, type NavItem } from '../components/nav'
 import { useAuth } from '../auth/AuthProvider'
 import { roleLabel } from '../lib/format'
@@ -27,7 +27,8 @@ export default function More() {
   const { profile, isLeader, signOut } = useAuth()
 
   return (
-    <div className="flex flex-col gap-4 pt-2">
+    <div className="flex flex-col gap-4">
+      <PageTitle>마이페이지</PageTitle>
       {profile && (
         <Card className="flex items-center gap-4">
           <div className="grid size-16 shrink-0 place-items-center rounded-full bg-cream">

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { HeaderSlotContext } from './headerSlot'
 import { Icon } from './Icon'
 import { Logo } from './Logo'
 import { bottomTabs, leaderMenu, memberMenu, type NavItem } from './nav'
@@ -11,6 +13,9 @@ export function Layout() {
   const { pathname } = useLocation()
   // 리더 메뉴는 리더에게만 보입니다. (실제 데이터 보호는 DB의 RLS가 합니다)
   const { isLeader } = useAuth()
+  // 홈이 아닌 화면은 상단바 로고 자리에 [뒤로 가기 + 페이지 제목]이 들어와요 (PageTitle이 채움)
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
+  const isHome = pathname === '/'
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -38,15 +43,21 @@ export function Layout() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        {/* 모바일: 상단바 (왼쪽 상단 로고) */}
+        {/* 모바일: 상단바 — 홈은 로고, 나머지는 뒤로 가기 + 페이지 제목 */}
         <header className="sticky top-0 z-20 flex h-14 items-center bg-cream/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
-          <NavLink to="/" aria-label="홈으로">
-            <Logo className="h-9" />
-          </NavLink>
+          {isHome ? (
+            <NavLink to="/" aria-label="홈으로">
+              <Logo className="h-9" />
+            </NavLink>
+          ) : (
+            <div ref={setSlot} className="flex min-w-0 flex-1 items-center gap-1" />
+          )}
         </header>
 
         <main className="mx-auto w-full max-w-3xl px-4 pt-3 pb-28 lg:px-8 lg:pt-10 lg:pb-12">
-          <Outlet />
+          <HeaderSlotContext.Provider value={isHome ? null : slot}>
+            <Outlet />
+          </HeaderSlotContext.Provider>
         </main>
 
         {/* 모바일: 하단 탭 */}

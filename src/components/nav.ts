@@ -2,12 +2,12 @@ import type { IconName } from './Icon'
 
 export type NavItem = { to: string; label: string; icon: IconName }
 
-/** 모바일 하단 탭: 홈 · 기도제목 · 사진첩 · 일정 · 더보기 */
+/** 모바일 하단 탭: 홈 · 기도제목 · 일정 · 앨범 · 마이 */
 export const bottomTabs: NavItem[] = [
   { to: '/', label: '홈', icon: 'home' },
   { to: '/prayers', label: '기도제목', icon: 'prayer' },
-  { to: '/photos', label: '사진첩', icon: 'photo' },
   { to: '/events', label: '일정', icon: 'calendar' },
+  { to: '/photos', label: '앨범', icon: 'photo' },
   { to: '/more', label: '마이', icon: 'user' },
 ]
 
@@ -15,8 +15,8 @@ export const bottomTabs: NavItem[] = [
 export const memberMenu: NavItem[] = [
   { to: '/', label: '홈', icon: 'home' },
   { to: '/prayers', label: '기도제목', icon: 'prayer' },
-  { to: '/photos', label: '사진첩', icon: 'photo' },
   { to: '/events', label: '목장 일정', icon: 'calendar' },
+  { to: '/photos', label: '앨범', icon: 'photo' },
   { to: '/sarangbang', label: '사랑방', icon: 'people' },
 ]
 

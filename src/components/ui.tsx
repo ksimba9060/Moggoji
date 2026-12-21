@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { createPortal } from 'react-dom'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { Friend, type FriendColor } from './Friend'
+import { Icon } from './Icon'
+import { parentPath, useHeaderSlot } from './headerSlot'
 
-/** 기능별 색 — 기도제목=mustard, 일정=blue, 사랑방=green, 사진첩=coral */
+/** 기능별 색 — 기도제목=mustard, 일정=blue, 사랑방=green, 앨범=coral */
 export type Accent = FriendColor
 
 const accentBar: Record<Accent, string> = {
@@ -28,12 +31,45 @@ export function CardTitle({ accent, children, action }: { accent: Accent; childr
   )
 }
 
-export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+/** 뒤로 가기: 앱 안에서 넘어왔으면 이전 화면, 바로 들어왔으면 상위 화면으로 */
+export function BackButton() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   return (
-    <header className="mb-5">
-      <h1 className="font-display text-2xl">{children}</h1>
-      {sub && <p className="mt-1 text-sm text-navy/60">{sub}</p>}
-    </header>
+    <button
+      type="button"
+      aria-label="뒤로 가기"
+      onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(parentPath(pathname)))}
+      className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full text-navy hover:bg-navy/5"
+    >
+      <Icon name="chevron" className="size-6 rotate-180" />
+    </button>
+  )
+}
+
+/**
+ * 페이지 제목. 모바일에서는 상단바(로고 자리)에, PC에서는 본문 맨 위에 뒤로 가기와 함께 보여요.
+ */
+export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+  const slot = useHeaderSlot()
+  return (
+    <>
+      {slot &&
+        createPortal(
+          <>
+            <BackButton />
+            <h1 className="min-w-0 truncate font-display text-xl">{children}</h1>
+          </>,
+          slot,
+        )}
+      <header className={sub ? 'mb-5' : 'mb-5 hidden lg:block'}>
+        <div className="hidden items-center gap-1 lg:flex">
+          <BackButton />
+          <h1 className="font-display text-2xl">{children}</h1>
+        </div>
+        {sub && <p className="text-sm text-navy/60 lg:mt-1">{sub}</p>}
+      </header>
+    </>
   )
 }
 

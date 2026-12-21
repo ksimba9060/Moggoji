@@ -21,29 +21,35 @@ export default function EventDetail() {
   const [editing, setEditing] = useState(false)
   const [open, setOpen] = useState<number | null>(null)
 
-  if (event.isPending) return <p className="py-10 text-center text-sm text-navy/40">불러오는 중…</p>
-  if (event.isError) return <Notice>{errorMessage(event.error)}</Notice>
-  if (!event.data) {
+  if (event.isPending || event.isError || !event.data) {
     return (
-      <Card>
-        <Empty color="blue" title="일정을 찾을 수 없어요">
-          <div className="mt-4">
-            <Button to="/events">일정 목록으로</Button>
-          </div>
-        </Empty>
-      </Card>
+      <>
+        <PageTitle>목장 일정</PageTitle>
+        {event.isPending ? (
+          <p className="py-10 text-center text-sm text-navy/40">불러오는 중…</p>
+        ) : event.isError ? (
+          <Notice>{errorMessage(event.error)}</Notice>
+        ) : (
+          <Card>
+            <Empty color="blue" title="일정을 찾을 수 없어요">
+              <div className="mt-4">
+                <Button to="/events">일정 목록으로</Button>
+              </div>
+            </Empty>
+          </Card>
+        )}
+      </>
     )
   }
   const e = event.data
 
   return (
     <div className="flex flex-col gap-4">
-      <button type="button" onClick={() => navigate('/events')} className="self-start text-sm text-navy/50 hover:text-navy">
-        ‹ 목장 일정
-      </button>
-
       {editing ? (
-        <EventForm initial={e} onCancel={() => setEditing(false)} onDone={() => setEditing(false)} />
+        <>
+          <PageTitle>일정 수정</PageTitle>
+          <EventForm initial={e} onCancel={() => setEditing(false)} onDone={() => setEditing(false)} />
+        </>
       ) : (
         <>
           <div>
