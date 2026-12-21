@@ -108,6 +108,7 @@ export function EventList({ events, today, muted }: { events: EventRow[]; today:
         const ended = (e.end_date ?? e.start_date) < today
         const dim = muted || ended
         const ongoing = e.start_date <= today && (e.end_date ?? e.start_date) >= today
+        const isToday = e.start_date === today && !e.end_date
         return (
           <li key={e.id}>
             <Link to={`/events/${e.id}`} className={`flex items-center gap-4 rounded-card bg-white p-4 shadow-soft transition hover:shadow-md ${dim ? 'opacity-70' : ''}`}>
@@ -119,7 +120,7 @@ export function EventList({ events, today, muted }: { events: EventRow[]; today:
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 font-display text-[17px]">
                   <span className="truncate">{e.title}</span>
-                  {ongoing && <span className="shrink-0 rounded-full bg-blue px-2 py-0.5 text-[11px] text-white">진행 중</span>}
+                  {ongoing && <span className="shrink-0 rounded-full bg-blue px-2 py-0.5 text-[11px] text-white">{isToday ? '오늘' : '진행 중'}</span>}
                 </p>
                 <p className="truncate text-sm text-navy/55">
                   {dateRangeKo(e.start_date, e.end_date, md.year !== Number(today.slice(0, 4)))}

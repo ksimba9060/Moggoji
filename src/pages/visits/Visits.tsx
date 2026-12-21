@@ -30,6 +30,9 @@ export default function Visits() {
   const [writing, setWriting] = useState(false)
   const [editing, setEditing] = useState<Visit | null>(null)
 
+  // 심방 대상은 일반 목원만 (목자·사랑장 제외)
+  const flock = useMemo(() => (members.data ?? []).filter((m) => m.role !== 'leader'), [members.data])
+
   const nameOf = useMemo(() => {
     const m = new Map(members.data?.map((x) => [x.id, x.display_name]))
     return (id: string) => m.get(id) ?? '알 수 없음'
@@ -62,7 +65,7 @@ export default function Visits() {
           <VisitForm
             key={editing?.id ?? 'new'}
             initial={editing ?? undefined}
-            members={(members.data ?? []).filter((m) => m.active || editing?.memberIds.includes(m.id))}
+            members={flock.filter((m) => m.active || editing?.memberIds.includes(m.id))}
             defaultMember={memberFilter}
             onDone={() => {
               setWriting(false)
@@ -84,7 +87,7 @@ export default function Visits() {
               aria-label="목원 고르기"
             >
               <option value="">모든 목원</option>
-              {(members.data ?? []).map((m) => (
+              {flock.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.display_name}
                 </option>
@@ -224,22 +227,43 @@ function VisitForm({
   const today = useToday()
   const [date, setDate] = useState(initial?.visit_date ?? today)
   const [picked, setPicked] = useState<string[]>(initial?.memberIds ?? (defaultMember ? [defaultMember] : []))
-  const [place, setPlace] = useState(initial?.place ?? '')
+  const [query, setQuery] = useState('')
   const [content, setContent] = useState(initial?.content ?? '')
   const [error, setError] = useState<string | null>(null)
   const save = useSaveVisit()
   const sorted = [...members].sort((a, b) => a.display_name.localeCompare(b.display_name, 'ko'))
 
-  function toggle(id: string) {
-    setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])
+  const q = query.trim()
+  const suggestions = q ? sorted.filter((m) => m.display_name.includes(q) && !picked.includes(m.id)).slice(0, 8) : []
+
+  function add(id: string) {
+    if (!picked.includes(id)) setPicked([...picked, id])
+    setQuery('')
+    setError(null)
+  }
+
+  /** 입력한 이름으로 추가 (Enter) — 정확히 같은 이름, 아니면 후보가 하나일 때 */
+  function addTyped() {
+    if (!q) return
+    const exact = sorted.find((m) => m.display_name === q)
+    if (exact) return add(exact.id)
+    if (suggestions.length === 1) return add(suggestions[0].id)
+    setError(suggestions.length === 0 ? `'${q}' 목원을 찾을 수 없어요.` : '아래 이름 중에서 골라 주세요.')
   }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (picked.length === 0) return setError('심방한 목원을 한 명 이상 골라 주세요.')
+    // 이름만 써 두고 바로 저장을 눌러도 그 목원을 넣어요
+    let ids = picked
+    if (q) {
+      const hit = sorted.find((m) => m.display_name === q) ?? (suggestions.length === 1 ? suggestions[0] : undefined)
+      if (!hit) return setError(suggestions.length === 0 ? `'${q}' 목원을 찾을 수 없어요.` : '아래 이름 중에서 골라 주세요.')
+      ids = picked.includes(hit.id) ? picked : [...picked, hit.id]
+    }
+    if (ids.length === 0) return setError('심방한 목원 이름을 입력해 주세요.')
     if (!content.trim()) return setError('내용을 입력해 주세요.')
     setError(null)
-    save.mutate({ id: initial?.id, date, place, content, memberIds: picked }, { onSuccess: onDone })
+    save.mutate({ id: initial?.id, date, place: initial?.place ?? '', content, memberIds: ids }, { onSuccess: onDone })
   }
 
   return (
@@ -248,24 +272,46 @@ function VisitForm({
       <form className="flex flex-col gap-3" onSubmit={onSubmit} noValidate>
         <div className="grid grid-cols-2 gap-2">
           <Field label="날짜" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
-          <Field label="장소 (선택)" placeholder="예: 카페" value={place} onChange={(e) => setPlace(e.target.value)} maxLength={60} />
+          <Field
+            label="심방한 목원"
+            placeholder="이름 입력"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                addTyped()
+              }
+            }}
+            maxLength={20}
+            autoComplete="off"
+          />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">심방한 목원 {picked.length > 0 && <span className="text-navy/50">{picked.length}명</span>}</span>
+        {suggestions.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {sorted.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => toggle(m.id)}
-                aria-pressed={picked.includes(m.id)}
-                className={`rounded-full px-3 py-1 text-sm transition ${picked.includes(m.id) ? 'bg-navy text-white' : 'bg-cream'}`}
-              >
-                {m.display_name}
+            {suggestions.map((m) => (
+              <button key={m.id} type="button" onClick={() => add(m.id)} className="rounded-full border border-navy/15 bg-white px-3 py-1 text-sm hover:bg-cream">
+                + {m.display_name}
               </button>
             ))}
           </div>
-        </div>
+        )}
+        {picked.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {picked.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPicked(picked.filter((x) => x !== id))}
+                aria-label={`${members.find((m) => m.id === id)?.display_name ?? ''} 빼기`}
+                className="flex items-center gap-1 rounded-full bg-navy px-3 py-1 text-sm text-white"
+              >
+                {members.find((m) => m.id === id)?.display_name ?? '알 수 없음'}
+                <span className="text-white/60">×</span>
+              </button>
+            ))}
+          </div>
+        )}
         <TextArea label="내용" value={content} onChange={(e) => setContent(e.target.value.slice(0, 5000))} rows={6} placeholder="나눈 이야기, 기도 제목, 챙길 일 등" />
         {(error || save.isError) && <Notice>{error ?? errorMessage(save.error)}</Notice>}
         <div className="flex gap-2">
@@ -276,7 +322,6 @@ function VisitForm({
             취소
           </Button>
         </div>
-        <p className="text-xs text-navy/45">심방 일지는 리더만 볼 수 있어요.</p>
       </form>
     </Card>
   )
