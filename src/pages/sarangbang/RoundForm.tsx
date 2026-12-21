@@ -96,14 +96,14 @@ export function RoundForm({
         </div>
 
         {drafts.map((d, i) => (
-          <div key={i} className="flex flex-col gap-2 rounded-2xl bg-cream/60 p-3">
+          <div key={i} className="flex flex-col gap-2 rounded-2xl border border-navy/15 p-3">
             <div className="flex items-center justify-between">
               <p className="font-display text-[15px]">사랑방 {i + 1}</p>
               {drafts.length > 1 && (
                 <button
                   type="button"
                   onClick={() => setDrafts(drafts.filter((_, j) => j !== i))}
-                  className="rounded-full px-2 py-0.5 text-xs text-navy/45 hover:bg-white"
+                  className="rounded-full px-2 py-0.5 text-xs text-navy/45 hover:bg-cream"
                 >
                   빼기
                 </button>
@@ -122,7 +122,7 @@ export function RoundForm({
             <button
               type="button"
               onClick={() => update(i, { ...d, members: [...d.members, ''] })}
-              className="flex h-9 items-center justify-center gap-1 rounded-xl border border-dashed border-navy/20 text-sm text-navy/55 hover:bg-white"
+              className="flex h-9 items-center justify-center gap-1 rounded-xl border border-dashed border-navy/20 text-sm text-navy/55 hover:bg-cream/50"
             >
               <Icon name="plus" className="size-4" /> 사랑원 추가
             </button>
