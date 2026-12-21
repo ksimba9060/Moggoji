@@ -140,7 +140,7 @@ export function useStorageUsage(enabled: boolean) {
     queryKey: ['storage-usage'],
     enabled,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('admin_storage_usage' as never)
+      const { data, error } = await supabase.rpc('admin_storage_usage')
       if (error) throw error
       return data as unknown as { bytes: number; files: number }
     },

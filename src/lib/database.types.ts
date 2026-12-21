@@ -435,6 +435,7 @@ export type Database = {
         Returns: undefined
       }
       admin_set_join_code: { Args: { p_code: string }; Returns: undefined }
+      admin_storage_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_update_member: {
         Args: {
           p_birthday?: string
