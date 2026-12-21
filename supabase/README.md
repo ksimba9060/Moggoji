@@ -4,6 +4,7 @@
 |---|---|
 | `migrations/20261221100000_init_schema.sql` | 테이블, RLS(모든 테이블), 헬퍼 함수 |
 | `migrations/20261221100100_auth_functions.sql` | PIN 로그인·PIN 변경·목원 관리 DB 함수 |
+| `migrations/…_split_write_policies.sql`, `…_enable_pg_net.sql` | 정책 정리, 6단계용 HTTP 확장 |
 | `functions/pin-login/` | 이름 + PIN → 세션 발급 Edge Function |
 | `seed.example.sql` | 리더 초기 계정 예시 (실제 이름·PIN은 커밋 금지) |
 
