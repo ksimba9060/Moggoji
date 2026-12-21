@@ -21,8 +21,6 @@ function Body({ p }: { p: Pal }) {
   const c = p.color
   return (
     <g transform={`translate(${p.x} ${p.y}) rotate(${p.tilt} 0 0)`}>
-      <path d="M-20 -70 L-28 -98" stroke={c} strokeWidth="13" strokeLinecap="round" />
-      <path d="M20 -70 L28 -98" stroke={c} strokeWidth="13" strokeLinecap="round" />
       <path d="M-40 -2 C-44 -50 -24 -82 0 -82 C24 -82 44 -50 40 -2 Q39 6 30 6 H-30 Q-39 6 -40 -2 Z" fill={c} />
       <ellipse cx="-19" cy="-64" rx="8" ry="4.5" transform="rotate(-35 -19 -64)" fill="#fff" opacity=".5" />
       {p.wink ? (
@@ -74,7 +72,7 @@ function Wave({ p, side }: { p: Pal; side: 1 | -1 }) {
 
 export function FriendsTogether({ className = '' }: { className?: string }) {
   return (
-    <svg viewBox="-206 -112 412 134" className={className} role="img" aria-label="어깨동무한 모꼬지 친구들">
+    <svg viewBox="-206 -94 412 116" className={className} role="img" aria-label="어깨동무한 모꼬지 친구들">
       <ellipse cx="0" cy="12" rx="176" ry="9" fill="#22305A" opacity=".06" />
       <Wave p={pals[0]} side={-1} />
       <Wave p={pals[pals.length - 1]} side={1} />
