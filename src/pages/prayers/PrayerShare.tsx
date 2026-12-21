@@ -121,7 +121,6 @@ export default function PrayerShare() {
                 </li>
               ))}
             </ul>
-            {canShare && <p className="text-center text-xs text-navy/45">[카톡으로 공유] → 카카오톡 → 목장 단톡방을 고르면 돼요.</p>}
           </>
         )}
       </div>

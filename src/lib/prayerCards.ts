@@ -1,15 +1,16 @@
 // 주일 기도제목 전체를 1080×1350 이미지 카드 여러 장으로 그립니다 (인스타·카톡 세로 비율).
-// 글이 길면 자동으로 다음 장으로 넘깁니다. 캔버스에 직접 그려서 글꼴·로고가 그대로 나옵니다.
+// 글이 길면 자동으로 다음 장으로 넘깁니다. 캔버스에 직접 그려서 글꼴이 그대로 나옵니다.
 import { weekLabel } from './week'
 
 export type CardEntry = { name: string; content: string }
 
 const W = 1080
 const H = 1350
-const P = 72 // 바깥 여백
-const PANEL_TOP = 270
-const PANEL_BOTTOM = H - 110
-const PAD = 52 // 흰 카드 안 여백
+const P = 36 // 바깥 여백
+const TITLE_Y = 104 // 제목 글자 기준선
+const PANEL_TOP = 140
+const PANEL_BOTTOM = H - P
+const PAD = 44 // 흰 카드 안 여백
 const NAME_H = 56
 const NAME_GAP = 10
 const LINE_H = 52
@@ -22,7 +23,6 @@ const MUSTARD = '#F4B942'
 const NAME_FONT = '40px "Jua"'
 const TEXT_FONT = '500 34px "Pretendard Variable"'
 const TITLE_FONT = '60px "Jua"'
-const SMALL_FONT = '30px "Jua"'
 
 type Laid = { name: string; lines: string[]; height: number }
 
@@ -77,18 +77,9 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath()
 }
 
-function loadImage(src: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = reject
-    img.src = src
-  })
-}
-
 /** 카드 PNG들을 만듭니다 */
 export async function renderPrayerCards(week: string, entries: CardEntry[]): Promise<Blob[]> {
-  const allText = entries.map((e) => e.name + e.content).join('') + weekLabel(week) + '기도제목모꼬지목장0123456789/'
+  const allText = entries.map((e) => e.name + e.content).join('') + weekLabel(week) + '기도제목0123456789'
   // 쓰이는 글자의 글꼴 조각을 먼저 받아 둡니다 (안 그러면 기본 글꼴로 그려짐)
   await Promise.all([
     document.fonts.load(NAME_FONT, allText),
@@ -96,7 +87,6 @@ export async function renderPrayerCards(week: string, entries: CardEntry[]): Pro
     document.fonts.load(TITLE_FONT, allText),
   ])
   await document.fonts.ready
-  const logo = await loadImage(`${import.meta.env.BASE_URL}logo/mokkoji-logo.svg`).catch(() => null)
 
   // 1) 줄바꿈과 높이 계산
   const measure = document.createElement('canvas').getContext('2d')!
@@ -127,7 +117,7 @@ export async function renderPrayerCards(week: string, entries: CardEntry[]): Pro
   // 3) 그리기
   const title = `${weekLabel(week).replace(/^\d{4}년 /, '')} 기도제목`
   const blobs: Blob[] = []
-  for (const [i, page] of pages.entries()) {
+  for (const page of pages) {
     const canvas = document.createElement('canvas')
     canvas.width = W
     canvas.height = H
@@ -135,24 +125,10 @@ export async function renderPrayerCards(week: string, entries: CardEntry[]): Pro
     ctx.fillStyle = CREAM
     ctx.fillRect(0, 0, W, H)
 
-    // 로고 (왼쪽 위)
-    if (logo) {
-      const lh = 96
-      const lw = (lh * 830) / 380
-      ctx.drawImage(logo, P - 8, 48, lw, lh)
-    }
-    // 쪽 번호
-    if (pages.length > 1) {
-      ctx.font = SMALL_FONT
-      ctx.fillStyle = 'rgba(34,48,90,0.45)'
-      ctx.textAlign = 'right'
-      ctx.fillText(`${i + 1} / ${pages.length}`, W - P, 112)
-      ctx.textAlign = 'left'
-    }
-    // 제목
+    // 제목: '1월 3일 주일 기도제목'
     ctx.font = TITLE_FONT
     ctx.fillStyle = NAVY
-    ctx.fillText(title, P, 222)
+    ctx.fillText(title, P + 8, TITLE_Y)
 
     // 흰 카드
     ctx.save()
@@ -160,7 +136,7 @@ export async function renderPrayerCards(week: string, entries: CardEntry[]): Pro
     ctx.shadowBlur = 24
     ctx.shadowOffsetY = 6
     ctx.fillStyle = '#FFFFFF'
-    roundRect(ctx, P, PANEL_TOP, W - P * 2, PANEL_BOTTOM - PANEL_TOP, 44)
+    roundRect(ctx, P, PANEL_TOP, W - P * 2, PANEL_BOTTOM - PANEL_TOP, 36)
     ctx.fill()
     ctx.restore()
 
@@ -189,13 +165,6 @@ export async function renderPrayerCards(week: string, entries: CardEntry[]): Pro
         y += LINE_H
       }
     }
-
-    // 아래 문구
-    ctx.font = SMALL_FONT
-    ctx.fillStyle = 'rgba(34,48,90,0.4)'
-    ctx.textAlign = 'center'
-    ctx.fillText('모꼬지 목장', W / 2, H - 50)
-    ctx.textAlign = 'left'
 
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('이미지를 만들지 못했어요.'))), 'image/png'),
