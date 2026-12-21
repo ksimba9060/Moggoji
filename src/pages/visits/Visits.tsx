@@ -8,7 +8,7 @@ import { dateKo } from '../../lib/format'
 import { errorMessage } from '../../lib/supabase'
 import { useToday } from '../../lib/week'
 
-type Period = 'all' | '1m' | '3m' | 'year' | 'custom'
+type Period = 'all' | '1m' | '6m' | '1y' | 'custom'
 
 function minusMonths(today: string, n: number) {
   const [y, m, d] = today.split('-').map(Number)
@@ -40,8 +40,8 @@ export default function Visits() {
 
   const range = useMemo(() => {
     if (period === '1m') return [minusMonths(today, 1), today]
-    if (period === '3m') return [minusMonths(today, 3), today]
-    if (period === 'year') return [`${today.slice(0, 4)}-01-01`, `${today.slice(0, 4)}-12-31`]
+    if (period === '6m') return [minusMonths(today, 6), today]
+    if (period === '1y') return [minusMonths(today, 12), today]
     if (period === 'custom') return [from || '0000-01-01', to || '9999-12-31']
     return null
   }, [period, from, to, today])
@@ -117,9 +117,9 @@ export default function Visits() {
               aria-label="기간"
             >
               <option value="all">전체 기간</option>
-              <option value="1m">최근 1개월</option>
-              <option value="3m">최근 3개월</option>
-              <option value="year">올해</option>
+              <option value="1m">1개월</option>
+              <option value="6m">6개월</option>
+              <option value="1y">1년</option>
               <option value="custom">직접 고르기</option>
             </select>
           </div>
