@@ -8,7 +8,7 @@ export const bottomTabs: NavItem[] = [
   { to: '/prayers', label: '기도제목', icon: 'prayer' },
   { to: '/photos', label: '사진첩', icon: 'photo' },
   { to: '/events', label: '일정', icon: 'calendar' },
-  { to: '/more', label: '더보기', icon: 'more' },
+  { to: '/more', label: '마이', icon: 'user' },
 ]
 
 /** 모든 목원 메뉴 (PC 사이드바, 더보기 화면) */

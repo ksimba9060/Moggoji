@@ -33,7 +33,7 @@ export function Layout() {
           </nav>
         )}
         <div className="mt-auto">
-          <SideLink item={{ to: '/settings', label: '설정', icon: 'sliders' }} />
+          <SideLink item={{ to: '/more', label: '마이페이지', icon: 'user' }} />
         </div>
       </aside>
 

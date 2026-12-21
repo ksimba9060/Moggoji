@@ -62,10 +62,14 @@ export default function PrayerShare() {
 
   async function share() {
     setShareMsg(null)
+    if (!canShare) {
+      download() // 공유 기능이 없는 기기(PC 등)는 이미지로 내려받기
+      return
+    }
     try {
       await navigator.share({ files })
     } catch (e) {
-      if ((e as DOMException)?.name !== 'AbortError') setShareMsg('공유하지 못했어요. [이미지 저장]으로 저장한 뒤 카톡에서 올려 주세요.')
+      if ((e as DOMException)?.name !== 'AbortError') setShareMsg('공유하지 못했어요. 잠시 후 다시 해 주세요.')
     }
   }
 
@@ -103,17 +107,6 @@ export default function PrayerShare() {
             <p className="px-1 text-sm text-navy/60">
               {entries?.length}명의 기도제목 · 카드 {cards.length}장
             </p>
-            <div className="sticky top-16 z-10 flex gap-2 lg:top-4">
-              {canShare && (
-                <Button className="flex-1" onClick={() => void share()}>
-                  카톡으로 공유
-                </Button>
-              )}
-              <Button className={canShare ? '' : 'flex-1'} variant={canShare ? 'soft' : 'primary'} onClick={download}>
-                이미지 저장
-              </Button>
-            </div>
-            {shareMsg && <Notice>{shareMsg}</Notice>}
             <ul className="flex flex-col gap-3">
               {cards.map((c, i) => (
                 <li key={c.url}>
@@ -121,6 +114,10 @@ export default function PrayerShare() {
                 </li>
               ))}
             </ul>
+            {shareMsg && <Notice>{shareMsg}</Notice>}
+            <Button className="w-full" onClick={() => void share()}>
+              카톡으로 공유
+            </Button>
           </>
         )}
       </div>
