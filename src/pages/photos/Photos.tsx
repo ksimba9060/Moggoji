@@ -108,7 +108,7 @@ function Albums({ photos }: { photos: Photo[] }) {
 
   return (
     <>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-2">
           {list.map((e) => (
             <AlbumRow
               key={e.id}
@@ -127,19 +127,19 @@ function Albums({ photos }: { photos: Photo[] }) {
 function AlbumRow({ event, photos, open, onToggle }: { event: EventRow; photos: Photo[]; open: boolean; onToggle: () => void }) {
   const [viewing, setViewing] = useState<number | null>(null)
   return (
-    <li className="rounded-card bg-white shadow-soft">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 px-5 py-4 text-left">
+    <li className="rounded-2xl bg-white shadow-soft">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 py-2.5 pr-3 pl-4 text-left">
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span className="truncate font-display text-[17px]">{event.title}</span>
+            <span className="truncate font-display text-lg leading-tight">{event.title}</span>
             <span className="shrink-0 text-xs text-navy/40">사진 {photos.length}장</span>
           </span>
-          <span className="block text-xs text-navy/45">{dateRangeKo(event.start_date, event.end_date, true)}</span>
+          <span className="mt-0.5 block text-xs leading-tight text-navy/45">{dateRangeKo(event.start_date, event.end_date, true)}</span>
         </span>
         <Icon name="chevron" className={`size-5 shrink-0 text-navy/40 transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
       {open && (
-        <div className="px-3 pb-4">
+        <div className="px-3 pb-3">
           <PhotoUploader fixedEventId={event.id}>
             {({ open: pick, panel }) => (
               <div className="flex flex-col gap-3">
