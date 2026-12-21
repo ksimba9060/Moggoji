@@ -17,6 +17,7 @@ import SarangbangPage from './pages/sarangbang/Sarangbang'
 import SarangbangManage from './pages/sarangbang/SarangbangManage'
 import Visits from './pages/visits/Visits'
 import MyPrayers from './pages/prayers/MyPrayers'
+import PrayerShare from './pages/prayers/PrayerShare'
 
 // GitHub Pages는 서버 라우팅을 지원하지 않으므로 HashRouter(/#/prayers)를 씁니다.
 export default function App() {
@@ -37,7 +38,6 @@ export default function App() {
             {/* 모든 목원 */}
             <Route path="prayers" element={<Prayers />} />
             <Route path="prayers/me" element={<MyPrayers />} />
-            <Route path="prayers/share" element={<Placeholder title="기도제목 카드 공유" accent="mustard" desc="카드 이미지를 만들어 카톡으로 공유해요." />} />
             <Route path="events" element={<Events />} />
             <Route path="events/:id" element={<EventDetail />} />
             <Route path="photos" element={<Photos />} />
@@ -46,6 +46,9 @@ export default function App() {
             <Route path="settings" element={<Settings />} />
 
             {/* 리더 전용 — 화면은 여기서 막고, 데이터는 DB의 RLS가 막습니다. */}
+            <Route element={<RequireLeader />}>
+              <Route path="prayers/share" element={<PrayerShare />} />
+            </Route>
             <Route path="leader" element={<RequireLeader />}>
               <Route path="members" element={<Members />} />
               <Route path="visits" element={<Visits />} />

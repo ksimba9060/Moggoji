@@ -7,7 +7,6 @@ import { useAuth } from '../auth/AuthProvider'
 const memberLinks: NavItem[] = [
   { to: '/sarangbang', label: '사랑방', icon: 'people' },
   { to: '/prayers/me', label: '내 기도제목 모아 보기', icon: 'prayer' },
-  { to: '/prayers/share', label: '기도제목 카드 공유', icon: 'share' },
   { to: '/settings', label: '설정', icon: 'sliders' },
 ]
 

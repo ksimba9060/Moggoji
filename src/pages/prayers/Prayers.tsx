@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Card, CardTitle, Empty, Notice, PageTitle } from '../../components/ui'
+import { Button, Card, CardTitle, Empty, Notice } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMembers, useWeekPrayers } from '../../lib/prayers'
 import { errorMessage } from '../../lib/supabase'
@@ -14,7 +14,7 @@ export default function Prayers() {
   const { week: thisWeek, beforeStart } = useCurrentWeek()
   // 주소에 ?week= 가 없으면 항상 이번 주 → 주일 0시에 자동으로 다음 주로 넘어감
   const week = isValidWeek(requested) && requested < thisWeek ? requested : thisWeek
-  const { profile } = useAuth()
+  const { profile, isLeader } = useAuth()
   const members = useMembers()
   const prayers = useWeekPrayers(week)
 
@@ -26,7 +26,14 @@ export default function Prayers() {
 
   return (
     <>
-      <PageTitle>기도제목</PageTitle>
+      <div className="mb-5 flex items-center justify-between gap-2">
+        <h1 className="font-display text-2xl">기도제목</h1>
+        {isLeader && (
+          <Button variant="soft" to={week === thisWeek ? '/prayers/share' : `/prayers/share?week=${week}`}>
+            카드로 공유
+          </Button>
+        )}
+      </div>
       <WeekNav week={week} thisWeek={thisWeek} onChange={(w) => setParams(w === thisWeek ? {} : { week: w }, { replace: true })} />
 
       <div className="flex flex-col gap-4">

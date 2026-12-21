@@ -22,6 +22,7 @@ export const memberMenu: NavItem[] = [
 
 /** 리더 메뉴 — 리더에게만 보입니다. */
 export const leaderMenu: NavItem[] = [
+  { to: '/prayers/share', label: '기도제목 카드 공유', icon: 'share' },
   { to: '/leader/visits', label: '심방 일지', icon: 'notebook' },
   { to: '/leader/sarangbang', label: '사랑방 편성', icon: 'people' },
   { to: '/leader/members', label: '목원 관리', icon: 'user' },
