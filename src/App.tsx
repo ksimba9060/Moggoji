@@ -3,6 +3,7 @@ import { Layout } from './components/Layout'
 import { RedirectIfSignedIn, RequireAuth, RequireLeader } from './auth/guards'
 import Home from './pages/Home'
 import Login from './pages/Login'
+import Join from './pages/Join'
 import ChangePin from './pages/ChangePin'
 import More from './pages/More'
 import Settings from './pages/Settings'
@@ -16,6 +17,7 @@ export default function App() {
       <Routes>
         <Route element={<RedirectIfSignedIn />}>
           <Route path="/login" element={<Login />} />
+          <Route path="/join" element={<Join />} />
         </Route>
 
         <Route element={<RequireAuth />}>

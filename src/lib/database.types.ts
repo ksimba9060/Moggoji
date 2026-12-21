@@ -82,6 +82,33 @@ export type Database = {
           },
         ]
       }
+      member_contacts: {
+        Row: {
+          member_id: string
+          phone: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          member_id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_contacts_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           active: boolean
@@ -395,6 +422,7 @@ export type Database = {
           leader_title: string
           locked_until: string
           must_change_pin: boolean
+          phone: string
           role: string
         }[]
       }
@@ -412,6 +440,7 @@ export type Database = {
           p_birthday?: string
           p_member_id: string
           p_name: string
+          p_phone?: string
           p_role: string
           p_title?: string
         }
@@ -436,8 +465,18 @@ export type Database = {
         Returns: Json
       }
       pin_register: {
-        Args: { p_code: string; p_name: string; p_pin: string }
+        Args: {
+          p_birthday?: string
+          p_code: string
+          p_name: string
+          p_phone?: string
+          p_pin: string
+        }
         Returns: Json
+      }
+      update_my_info: {
+        Args: { p_birthday: string; p_phone: string }
+        Returns: undefined
       }
     }
     Enums: {

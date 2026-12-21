@@ -2,7 +2,7 @@
 // pin-login — 이름 + PIN 4자리로 등록/로그인하고 Supabase 세션을 발급합니다.
 //
 // mode: 'login'    → DB 함수 pin_login_verify 로 PIN 확인 (bcrypt, 5회 실패마다 잠금)
-// mode: 'register' → DB 함수 pin_register 로 가입 코드 확인 후 새 목원 등록
+// mode: 'register' → DB 함수 pin_register 로 가입 코드 확인 후 새 목원 등록 (전화번호·생일 포함)
 //
 // 1. 위 확인
 // 2. 첫 로그인이면 이 목원의 Supabase Auth 계정을 만듭니다
@@ -70,7 +70,7 @@ function randomPassword(): string {
 
 type RegisterResult =
   | { status: 'ok'; member_id: string; is_leader: boolean }
-  | { status: 'too_many' | 'bad_code' | 'bad_name' | 'bad_pin' | 'name_taken' }
+  | { status: 'too_many' | 'bad_code' | 'bad_name' | 'bad_pin' | 'bad_phone' | 'bad_birthday' | 'name_taken' }
 
 type VerifyResult =
   | { status: 'ok'; member_id: string; auth_user_id: string | null; auth_password: string | null; must_change_pin: boolean }
@@ -84,12 +84,16 @@ Deno.serve(async (req) => {
   let name = ''
   let pin = ''
   let code = ''
+  let phone = ''
+  let birthday = ''
   let mode: 'login' | 'register' = 'login'
   try {
     const body = await req.json()
     name = String(body?.name ?? '').trim()
     pin = String(body?.pin ?? '')
     code = String(body?.code ?? '').trim()
+    phone = String(body?.phone ?? '').trim()
+    birthday = String(body?.birthday ?? '').trim()
     mode = body?.mode === 'register' ? 'register' : 'login'
   } catch {
     return json(req, { ok: false, error: 'bad_request' }, 400)
@@ -105,7 +109,16 @@ Deno.serve(async (req) => {
   let result: { status: 'ok'; member_id: string; auth_user_id: string | null; auth_password: string | null; must_change_pin: boolean }
 
   if (mode === 'register') {
-    const { data, error } = await admin.rpc('pin_register', { p_name: name, p_pin: pin, p_code: code })
+    if (birthday && !/^\d{4}-\d{2}-\d{2}$/.test(birthday)) {
+      return json(req, { ok: false, error: 'bad_birthday' })
+    }
+    const { data, error } = await admin.rpc('pin_register', {
+      p_name: name,
+      p_pin: pin,
+      p_code: code,
+      p_phone: phone || null,
+      p_birthday: birthday || null,
+    })
     if (error) {
       console.error('pin_register', error)
       return json(req, { ok: false, error: 'server' }, 500)

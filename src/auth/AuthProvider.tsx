@@ -9,6 +9,7 @@ export type Profile = {
   role: 'member' | 'leader'
   leader_title: '목자' | '사랑장' | null
   birthday: string | null
+  phone: string | null
   must_change_pin: boolean
 }
 

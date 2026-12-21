@@ -4,7 +4,7 @@ export type LoginResult =
   | { ok: true; mustChangePin: boolean }
   | { ok: false; error: 'invalid' | 'locked' | 'server'; lockedUntil?: string }
 
-export type RegisterError = 'bad_code' | 'too_many' | 'name_taken' | 'bad_name' | 'bad_pin' | 'server'
+export type RegisterError = 'bad_code' | 'too_many' | 'name_taken' | 'bad_name' | 'bad_pin' | 'bad_phone' | 'bad_birthday' | 'server'
 export type RegisterResult = { ok: true } | { ok: false; error: RegisterError }
 
 type PinLoginResponse =
@@ -43,11 +43,14 @@ export async function pinLogin(name: string, pin: string): Promise<LoginResult> 
   return { ok: true, mustChangePin: data.must_change_pin }
 }
 
-/** 처음 등록: 이름 + 새 PIN + 목장 가입 코드 → 등록 후 바로 로그인 */
-export async function pinRegister(name: string, pin: string, code: string): Promise<RegisterResult> {
-  const data = await callPinLogin({ mode: 'register', name: name.trim(), pin, code: code.trim() })
+export type RegisterInput = { name: string; pin: string; code: string; phone: string; birthday: string }
+
+/** 처음 등록: 이름 + 전화번호 + 생일 + 새 PIN + 목장 가입 코드 → 등록 후 바로 로그인 */
+export async function pinRegister(input: RegisterInput): Promise<RegisterResult> {
+  const { name, pin, code, phone, birthday } = input
+  const data = await callPinLogin({ mode: 'register', name: name.trim(), pin, code: code.trim(), phone: phone.trim(), birthday })
   if (!data.ok) {
-    const known: RegisterError[] = ['bad_code', 'too_many', 'name_taken', 'bad_name', 'bad_pin']
+    const known: RegisterError[] = ['bad_code', 'too_many', 'name_taken', 'bad_name', 'bad_pin', 'bad_phone', 'bad_birthday']
     return { ok: false, error: known.includes(data.error as RegisterError) ? (data.error as RegisterError) : 'server' }
   }
   if (!(await startSession(name, data.access_token, data.refresh_token))) return { ok: false, error: 'server' }
@@ -81,4 +84,19 @@ export function randomTempPin(): string {
     const pin = String(buf[0] % 10000).padStart(4, '0')
     if (!isWeakPin(pin)) return pin
   }
+}
+
+/** 입력하면서 010-1234-5678 형태로 하이픈을 넣어 줍니다 */
+export function formatPhoneInput(value: string) {
+  const d = value.replace(/\D/g, '').slice(0, 11)
+  if (d.length < 4) return d
+  if (d.length < 8) return `${d.slice(0, 3)}-${d.slice(3)}`
+  if (d.length === 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`
+  return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`
+}
+
+/** 휴대폰 번호 형식 확인 (비어 있으면 통과) — DB와 같은 규칙 */
+export function isValidPhone(value: string) {
+  const d = value.replace(/\D/g, '')
+  return d === '' || /^01[016789]\d{7,8}$/.test(d)
 }

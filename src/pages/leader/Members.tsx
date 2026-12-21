@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Card, CardTitle, Empty, Field, Notice, PageTitle } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 import { useAuth } from '../../auth/AuthProvider'
-import { randomTempPin } from '../../lib/auth'
+import { formatPhoneInput, randomTempPin } from '../../lib/auth'
 import { errorMessage, supabase } from '../../lib/supabase'
 import { dateTimeKo, roleLabel } from '../../lib/format'
 import type { Database } from '../../lib/database.types'
@@ -255,6 +255,11 @@ function MemberRow({
             {member.active && !member.has_logged_in && <Badge tone="mustard">첫 로그인 전</Badge>}
             {member.active && member.has_logged_in && member.must_change_pin && <Badge tone="mustard">PIN 변경 전</Badge>}
           </div>
+          {(member.phone || member.birthday) && (
+            <p className="mt-0.5 text-xs text-navy/55">
+              {[member.phone, member.birthday && `생일 ${member.birthday.slice(5).replace('-', '/')}`].filter(Boolean).join(' · ')}
+            </p>
+          )}
           {member.locked_until && member.active && (
             <p className="mt-0.5 text-xs text-navy/50">{dateTimeKo(member.locked_until)}까지 잠김</p>
           )}
@@ -281,6 +286,7 @@ function MemberActions({
   const [name, setName] = useState(member.display_name)
   const [role, setRole] = useState<RoleChoice>(fromRow(member))
   const [birthday, setBirthday] = useState(member.birthday ?? '')
+  const [phone, setPhone] = useState(member.phone ?? '')
   const [saved, setSaved] = useState(false)
 
   const save = useMutation({
@@ -290,6 +296,7 @@ function MemberActions({
         p_name: name.trim(),
         ...toRole(role),
         p_birthday: birthday || undefined,
+        p_phone: phone || undefined,
       })
       if (error) throw error
     },
@@ -328,7 +335,20 @@ function MemberActions({
     <div className="mx-3 mb-3 flex flex-col gap-3 rounded-2xl bg-cream/50 p-4">
       <Field label="이름" value={name} onChange={(e) => { setName(e.target.value); setSaved(false) }} maxLength={20} />
       <RoleSelect value={role} onChange={(v) => { setRole(v); setSaved(false) }} />
-      <Field label="생일 (선택)" type="date" value={birthday} onChange={(e) => { setBirthday(e.target.value); setSaved(false) }} />
+      <Field
+        label="전화번호"
+        type="tel"
+        inputMode="tel"
+        placeholder="010-1234-5678"
+        value={phone}
+        onChange={(e) => { setPhone(formatPhoneInput(e.target.value)); setSaved(false) }}
+      />
+      <Field label="생일" type="date" value={birthday} onChange={(e) => { setBirthday(e.target.value); setSaved(false) }} />
+      {member.phone && (
+        <a href={`tel:${member.phone}`} className="self-start text-sm text-blue underline underline-offset-4">
+          {member.phone}로 전화하기
+        </a>
+      )}
       {anyError && <Notice>{errorMessage(anyError)}</Notice>}
       {saved && <Notice tone="success">저장했어요.</Notice>}
       <div className="flex flex-wrap gap-2">
