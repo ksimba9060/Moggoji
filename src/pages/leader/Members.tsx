@@ -339,7 +339,27 @@ function MemberActions({
     onSuccess: onChanged,
   })
 
-  const anyError = save.error ?? resetPin.error ?? setActive.error
+  const queryClient = useQueryClient()
+  // 완전 삭제: 사진 파일을 먼저 지우고, 그다음 DB에서 목원과 관련 기록을 한 번에 지워요
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { data: photos, error: listError } = await supabase.from('photos').select('storage_path, thumb_path').eq('uploaded_by', member.id)
+      if (listError) throw listError
+      const paths = (photos ?? []).flatMap((p) => [p.storage_path, p.thumb_path]).filter((x): x is string => !!x)
+      for (let i = 0; i < paths.length; i += 100) {
+        const { error } = await supabase.storage.from('photos').remove(paths.slice(i, i + 100))
+        if (error) throw error
+      }
+      const { error } = await supabase.rpc('admin_delete_member', { p_member_id: member.id })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      onChanged()
+      void queryClient.invalidateQueries()
+    },
+  })
+
+  const anyError = save.error ?? resetPin.error ?? setActive.error ?? remove.error
 
   return (
     <div className="mx-3 mb-3 flex flex-col gap-3 rounded-2xl bg-cream/50 p-4">
@@ -382,23 +402,27 @@ function MemberActions({
         >
           비밀번호 초기화
         </Button>
-        {!isMe &&
-          (member.active ? (
-            <Button
-              variant="danger"
-              disabled={setActive.isPending}
-              onClick={() => {
-                if (window.confirm(`${member.display_name}님을 비활성화할까요? 로그인과 모든 화면 이용이 막혀요. (기록은 남고, 다시 활성화할 수 있어요)`))
-                  setActive.mutate(false)
-              }}
-            >
-              비활성화
-            </Button>
-          ) : (
-            <Button variant="soft" disabled={setActive.isPending} onClick={() => setActive.mutate(true)}>
-              다시 활성화
-            </Button>
-          ))}
+        {!isMe && !member.active && (
+          <Button variant="soft" disabled={setActive.isPending} onClick={() => setActive.mutate(true)}>
+            다시 활성화
+          </Button>
+        )}
+        {!isMe && (
+          <Button
+            variant="danger"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `${member.display_name}님을 완전히 삭제할까요?\n\n계정과 기도제목, 올린 사진, 연락처, 사랑방 배치, 심방 일지가 모두 지워지고 되돌릴 수 없어요.`,
+                )
+              )
+                remove.mutate()
+            }}
+          >
+            {remove.isPending ? '삭제 중…' : '삭제'}
+          </Button>
+        )}
       </div>
     </div>
   )

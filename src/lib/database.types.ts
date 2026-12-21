@@ -430,6 +430,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin_delete_member: { Args: { p_member_id: string }; Returns: undefined }
       admin_delete_round: { Args: { p_term: string }; Returns: undefined }
       admin_get_join_code: { Args: Record<PropertyKey, never>; Returns: string }
       admin_list_members: {
