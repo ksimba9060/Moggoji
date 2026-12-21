@@ -108,8 +108,7 @@ function Albums({ photos }: { photos: Photo[] }) {
 
   return (
     <>
-      <Card className="p-0">
-        <ul className="divide-y divide-navy/5">
+      <ul className="flex flex-col gap-3">
           {list.map((e) => (
             <AlbumRow
               key={e.id}
@@ -119,8 +118,7 @@ function Albums({ photos }: { photos: Photo[] }) {
               onToggle={() => setOpenId(openId === e.id ? null : e.id)}
             />
           ))}
-        </ul>
-      </Card>
+      </ul>
       {noEvent > 0 && <p className="text-center text-xs text-navy/45">일정에 연결되지 않은 사진 {noEvent}장은 [전체]에서 볼 수 있어요.</p>}
     </>
   )
@@ -129,7 +127,7 @@ function Albums({ photos }: { photos: Photo[] }) {
 function AlbumRow({ event, photos, open, onToggle }: { event: EventRow; photos: Photo[]; open: boolean; onToggle: () => void }) {
   const [viewing, setViewing] = useState<number | null>(null)
   return (
-    <li>
+    <li className="rounded-card bg-white shadow-soft">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 px-5 py-4 text-left">
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
