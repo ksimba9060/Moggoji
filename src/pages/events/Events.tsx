@@ -7,7 +7,7 @@ import { dateRangeKo, monthDay } from '../../lib/format'
 import { errorMessage } from '../../lib/supabase'
 import { useToday } from '../../lib/week'
 import { EventForm } from './EventForm'
-import { MonthCalendar } from './MonthCalendar'
+import { clampMonth, DATE_MAX, DATE_MIN, MonthCalendar } from './MonthCalendar'
 
 type Filter = 'all' | 'upcoming' | 'past'
 const FILTERS: { key: Filter; label: string; title: string }[] = [
@@ -21,7 +21,7 @@ export default function Events() {
   const events = useEvents()
   const today = useToday()
   const navigate = useNavigate()
-  const [month, setMonth] = useState(() => today.slice(0, 7))
+  const [month, setMonth] = useState(() => clampMonth(today.slice(0, 7)))
   const [filter, setFilter] = useState<Filter>('all')
   // 새 일정 창: 열려 있으면 시작일(달력에서 누른 날, + 버튼이면 오늘)
   const [adding, setAdding] = useState<string | null>(null)
@@ -51,7 +51,7 @@ export default function Events() {
         <section>
           <div className="mb-2 flex items-center justify-between gap-2 px-1">
             <h2 className="font-display text-lg">{current.title}</h2>
-            {isLeader && <AddButton label="일정 추가" tone="blue" onClick={() => setAdding(today)} />}
+            {isLeader && <AddButton label="일정 추가" tone="blue" onClick={() => setAdding(today < DATE_MIN ? DATE_MIN : today > DATE_MAX ? DATE_MAX : today)} />}
           </div>
           <div className="mb-3 flex gap-1.5 px-1" role="tablist" aria-label="일정 보기">
             {FILTERS.map((f) => (
@@ -89,7 +89,7 @@ export default function Events() {
             onCancel={() => setAdding(null)}
             onDone={() => {
               // 새 일정이 보이도록 그 달로 이동
-              setMonth(adding.slice(0, 7))
+              setMonth(clampMonth(adding.slice(0, 7)))
               setAdding(null)
             }}
           />

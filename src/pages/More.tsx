@@ -11,17 +11,6 @@ const myMenu: NavItem[] = [
   { to: '/prayers/me', label: '내 기도제목 모아 보기', icon: 'prayer' },
 ]
 
-const accountMenu: NavItem[] = [
-  { to: '/settings', label: '내 정보 수정', icon: 'user' },
-  { to: '/change-pin', label: '비밀번호 바꾸기', icon: 'sliders' },
-]
-
-function birthdayKo(d: string | null) {
-  if (!d) return null
-  const [, m, day] = d.split('-').map(Number)
-  return `${m}월 ${day}일`
-}
-
 /** 마이페이지 — 위: 내 정보와 목원 메뉴 / 아래: 리더에게만 리더 메뉴 */
 export default function More() {
   const { profile, isLeader, signOut } = useAuth()
@@ -30,29 +19,25 @@ export default function More() {
     <div className="flex flex-col gap-4">
       <PageTitle>마이페이지</PageTitle>
       {profile && (
-        <Card className="flex items-center gap-4">
+        <Card className="flex items-center gap-3">
           <div className="grid size-16 shrink-0 place-items-center rounded-full bg-cream">
             <Friend color={isLeader ? 'blue' : 'green'} className="size-11" />
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2">
-              <span className="truncate font-display text-2xl">{profile.display_name}</span>
-              <Badge tone={isLeader ? 'navy' : 'gray'}>{roleLabel(profile)}</Badge>
-            </p>
-            <p className="mt-0.5 text-sm text-navy/55">
-              {[profile.phone, birthdayKo(profile.birthday) && `생일 ${birthdayKo(profile.birthday)}`].filter(Boolean).join(' · ') ||
-                '내 정보를 채워 주세요'}
-            </p>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="truncate font-display text-2xl">{profile.display_name}</span>
+            <Badge tone={isLeader ? 'navy' : 'gray'}>{roleLabel(profile)}</Badge>
           </div>
+          <Link
+            to="/settings"
+            className="shrink-0 rounded-full border border-navy/15 px-3 py-1.5 text-sm text-navy/70 transition hover:bg-cream/60"
+          >
+            내 정보 수정
+          </Link>
         </Card>
       )}
 
       <Card className="p-2">
         <LinkList items={myMenu} />
-      </Card>
-
-      <Card className="p-2">
-        <LinkList items={accountMenu} />
       </Card>
 
       {/* 리더로 인증된 계정에만 보입니다. (데이터는 DB 권한(RLS)으로도 막혀 있어요) */}

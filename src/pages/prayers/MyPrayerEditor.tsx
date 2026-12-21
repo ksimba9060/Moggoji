@@ -35,7 +35,8 @@ export function MyPrayerEditor({ week, mine, canWrite }: { week: string; mine: P
           <TextArea
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, PRAYER_MAX))}
-            placeholder="이번 주 함께 기도해 주었으면 하는 제목을 나눠 주세요."
+            placeholder="모두 함께 기도해줄 기도제목을 작성해주세요"
+            className="placeholder:text-[clamp(12px,3.55vw,15px)] placeholder:tracking-tight"
             rows={4}
             autoFocus={editing}
           />

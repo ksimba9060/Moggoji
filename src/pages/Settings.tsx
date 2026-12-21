@@ -3,13 +3,20 @@ import { Button, Card, CardTitle, Field, Notice, PageTitle } from '../components
 import { useAuth } from '../auth/AuthProvider'
 import { formatPhoneInput, isValidPhone } from '../lib/auth'
 import { errorMessage, supabase } from '../lib/supabase'
+import { ChangePinForm } from './ChangePinForm'
 
 export default function Settings() {
   const { profile } = useAuth()
   return (
     <>
       <PageTitle>내 정보 수정</PageTitle>
-      {profile && <MyInfoCard key={profile.id + (profile.phone ?? '') + (profile.birthday ?? '')} />}
+      <div className="flex flex-col gap-4">
+        {profile && <MyInfoCard key={profile.id + (profile.phone ?? '') + (profile.birthday ?? '')} />}
+        <Card>
+          <CardTitle accent="mustard">비밀번호 바꾸기</CardTitle>
+          <ChangePinForm submitClassName="self-start" />
+        </Card>
+      </div>
     </>
   )
 }

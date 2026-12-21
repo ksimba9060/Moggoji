@@ -3,6 +3,14 @@ import type { EventRow } from '../../lib/events'
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토']
 
+/** 달력이 보여 주는 기간: 2026년 12월 ~ 2028년 12월 */
+export const CAL_FIRST = '2026-12'
+export const CAL_LAST = '2028-12'
+export const clampMonth = (m: string) => (m < CAL_FIRST ? CAL_FIRST : m > CAL_LAST ? CAL_LAST : m)
+/** 일정 날짜로 고를 수 있는 범위 */
+export const DATE_MIN = '2026-12-01'
+export const DATE_MAX = '2028-12-31'
+
 const pad = (n: number) => String(n).padStart(2, '0')
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`
 
@@ -50,18 +58,30 @@ export function MonthCalendar({ month, onMonth, events, today, onPickDate, onOpe
   return (
     <div>
       <div className="mb-2 flex items-center justify-between px-1">
-        <button type="button" aria-label="이전 달" onClick={() => onMonth(shiftMonth(month, -1))} className="grid size-9 place-items-center rounded-full text-navy/60 hover:bg-cream">
+        <button
+          type="button"
+          aria-label="이전 달"
+          disabled={month <= CAL_FIRST}
+          onClick={() => onMonth(clampMonth(shiftMonth(month, -1)))}
+          className="grid size-9 place-items-center rounded-full text-navy/60 hover:bg-cream disabled:opacity-20 disabled:hover:bg-transparent"
+        >
           <Icon name="chevron" className="size-5 rotate-180" />
         </button>
         <button
           type="button"
-          onClick={() => onMonth(today.slice(0, 7))}
+          onClick={() => onMonth(clampMonth(today.slice(0, 7)))}
           className="font-display text-lg"
           title="이번 달로"
         >
           {y}년 {m}월
         </button>
-        <button type="button" aria-label="다음 달" onClick={() => onMonth(shiftMonth(month, 1))} className="grid size-9 place-items-center rounded-full text-navy/60 hover:bg-cream">
+        <button
+          type="button"
+          aria-label="다음 달"
+          disabled={month >= CAL_LAST}
+          onClick={() => onMonth(clampMonth(shiftMonth(month, 1)))}
+          className="grid size-9 place-items-center rounded-full text-navy/60 hover:bg-cream disabled:opacity-20 disabled:hover:bg-transparent"
+        >
           <Icon name="chevron" className="size-5" />
         </button>
       </div>
@@ -78,10 +98,11 @@ export function MonthCalendar({ month, onMonth, events, today, onPickDate, onOpe
         {cells.map((c) => {
           const list = on(c.date)
           const isToday = c.date === today
+          const pickable = onPickDate && c.date >= DATE_MIN && c.date <= DATE_MAX
           return (
             <div
               key={c.date}
-              {...(onPickDate
+              {...(pickable
                 ? {
                     role: 'button',
                     tabIndex: 0,
@@ -92,7 +113,7 @@ export function MonthCalendar({ month, onMonth, events, today, onPickDate, onOpe
                 : {})}
               className={`flex min-h-[4.5rem] min-w-0 flex-col items-stretch gap-0.5 border-r border-b border-navy/5 p-0.5 text-left ${
                 c.inMonth ? '' : 'bg-navy/[0.02]'
-              } ${onPickDate ? 'cursor-pointer transition hover:bg-cream/60 active:bg-cream' : ''}`}
+              } ${pickable ? 'cursor-pointer transition hover:bg-cream/60 active:bg-cream' : ''}`}
             >
               <span
                 className={`mx-auto grid size-6 shrink-0 place-items-center rounded-full text-xs ${
