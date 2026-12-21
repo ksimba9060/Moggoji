@@ -99,6 +99,7 @@ export function useUploadPhotos(memberId: string | undefined) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['photos'] })
       void qc.invalidateQueries({ queryKey: ['storage-usage'] })
+      void qc.invalidateQueries({ queryKey: ['storage-usage'] })
     },
   })
 }
@@ -114,6 +115,7 @@ export function useDeletePhoto() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['photos'] })
+      void qc.invalidateQueries({ queryKey: ['storage-usage'] })
       void qc.invalidateQueries({ queryKey: ['storage-usage'] })
     },
   })

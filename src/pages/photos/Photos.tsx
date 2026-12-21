@@ -93,7 +93,6 @@ function Albums({ photos }: { photos: Photo[] }) {
   }, [photos])
   // 최근 일정이 위로
   const list = useMemo(() => (events.data ?? []).slice().reverse(), [events.data])
-  const noEvent = photos.filter((p) => !p.event_id).length
 
   if (events.isPending) return <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
   if (list.length === 0) {
@@ -119,7 +118,6 @@ function Albums({ photos }: { photos: Photo[] }) {
             />
           ))}
       </ul>
-      {noEvent > 0 && <p className="text-center text-xs text-navy/45">일정에 연결되지 않은 사진 {noEvent}장은 [전체]에서 볼 수 있어요.</p>}
     </>
   )
 }
@@ -155,23 +153,15 @@ function AlbumRow({ event, photos, open, onToggle }: { event: EventRow; photos: 
   )
 }
 
+/** 사진첩 오른쪽 아래에 작게: '저장 공간 331KB / 1GB' (리더만) */
 function StorageUsage() {
   const usage = useStorageUsage(true)
-  if (!usage.data) return null
-  const ratio = Math.min(usage.data.bytes / STORAGE_LIMIT, 1)
-  const warn = ratio >= 0.8
+  const bytes = usage.data?.bytes
+  if (typeof bytes !== 'number' || Number.isNaN(bytes)) return null
+  const warn = bytes / STORAGE_LIMIT >= 0.8
   return (
-    <Card>
-      <p className="mb-2 flex items-center justify-between text-sm">
-        <span className="font-semibold">사진 저장 공간</span>
-        <span className={warn ? 'font-semibold text-[#b5462a]' : 'text-navy/55'}>
-          {bytesKo(usage.data.bytes)} / 1GB
-        </span>
-      </p>
-      <div className="h-2 overflow-hidden rounded-full bg-navy/10">
-        <div className={`h-full ${warn ? 'bg-coral' : 'bg-green'}`} style={{ width: `${Math.max(ratio * 100, 1)}%` }} />
-      </div>
-      {warn && <p className="mt-2 text-xs text-[#b5462a]">무료 공간이 80%를 넘었어요. 오래된 사진 정리가 필요해요.</p>}
-    </Card>
+    <p className={`-mt-2 px-1 text-right text-xs ${warn ? 'font-semibold text-[#b5462a]' : 'text-navy/40'}`}>
+      저장 공간 {bytesKo(bytes)} / 1GB{warn && ' · 정리가 필요해요'}
+    </p>
   )
 }
