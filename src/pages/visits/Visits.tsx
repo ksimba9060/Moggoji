@@ -192,13 +192,13 @@ function VisitCard({
       <Card>
         <div className="mb-2 flex flex-wrap items-baseline gap-1.5">
           <span className="font-display">{dateKo(visit.visit_date, true)}</span>
+          {visit.memberIds[0] && round?.get(visit.memberIds[0]) && <span className="text-xs text-navy/40">{round.get(visit.memberIds[0])}회차</span>}
           {visit.place && <span className="text-sm text-navy/50">· {visit.place}</span>}
         </div>
         <div className="mb-3 flex flex-wrap gap-1.5">
           {visit.memberIds.map((id) => (
             <button key={id} type="button" onClick={() => onMember(id)} className="rounded-md bg-coral/10 px-2 py-0.5 text-sm hover:bg-coral/20">
               {nameOf(id)}
-              {round?.get(id) && <span className="ml-1 text-xs text-navy/45">{round.get(id)}회차</span>}
             </button>
           ))}
         </div>
@@ -259,8 +259,9 @@ function VisitForm({
   const q = query.trim()
   const suggestions = q ? sorted.filter((m) => m.name.includes(q) && !picked.includes(m.id)).slice(0, 8) : []
 
+  // 심방 한 건 = 목원 한 명 (여러 명이면 따로 씀)
   function add(id: string) {
-    if (!picked.includes(id)) setPicked([...picked, id])
+    setPicked([id])
     setQuery('')
     setError(null)
   }
@@ -281,7 +282,7 @@ function VisitForm({
     if (q) {
       const hit = sorted.find((m) => m.name === q) ?? (suggestions.length === 1 ? suggestions[0] : undefined)
       if (!hit) return setError(suggestions.length === 0 ? `'${q}' 목원을 찾을 수 없어요.` : '아래 이름 중에서 골라 주세요.')
-      ids = picked.includes(hit.id) ? picked : [...picked, hit.id]
+      ids = [hit.id]
     }
     if (ids.length === 0) return setError('심방한 목원 이름을 입력해 주세요.')
     if (!content.trim()) return setError('내용을 입력해 주세요.')
