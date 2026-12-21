@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Friend, type FriendColor } from './Friend'
@@ -76,7 +76,7 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
 type ButtonProps = {
   children: ReactNode
   to?: string
-  variant?: 'primary' | 'soft' | 'danger'
+  variant?: 'primary' | 'soft' | 'outline' | 'danger'
   className?: string
   disabled?: boolean
   type?: 'button' | 'submit'
@@ -89,6 +89,8 @@ export function Button({ children, to, variant = 'primary', className = '', disa
   const look = {
     primary: 'bg-navy text-white hover:bg-navy/90',
     soft: 'bg-cream text-navy hover:bg-[#ffeccc]',
+    // 크림색 배경 위에서도 잘 보이는 흰 버튼
+    outline: 'bg-white text-navy shadow-soft ring-1 ring-navy/10 hover:bg-white/80',
     danger: 'bg-coral/10 text-[#b5462a] hover:bg-coral/20',
   }[variant]
   const cls = `${base} ${look} ${className}`
@@ -188,5 +190,48 @@ export function TextArea({ label, hint, className = '', ...rest }: TextAreaProps
       {box}
       {hint && <span className="text-xs text-navy/50">{hint}</span>}
     </label>
+  )
+}
+
+/** 동그란 + 버튼 */
+export function AddButton({ label, onClick, tone = 'navy' }: { label: string; onClick: () => void; tone?: 'navy' | 'coral' | 'blue' }) {
+  const bg = { navy: 'bg-navy', coral: 'bg-coral', blue: 'bg-blue' }[tone]
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={`grid size-9 shrink-0 place-items-center rounded-full ${bg} text-white shadow-soft transition active:scale-95`}
+    >
+      <Icon name="plus" className="size-5 stroke-[2.6]" />
+    </button>
+  )
+}
+
+/** 아래에서 올라오는 창 (PC에서는 가운데) — 바깥을 누르거나 Esc로 닫혀요 */
+export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [onClose])
+  return createPortal(
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-navy/30 sm:items-center" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-cream p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:rounded-[28px]"
+      >
+        {children}
+      </div>
+    </div>,
+    document.body,
   )
 }

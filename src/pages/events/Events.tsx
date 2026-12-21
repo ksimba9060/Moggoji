@@ -1,75 +1,117 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Button, Card, Empty, Notice, PageTitle } from '../../components/ui'
+import { AddButton, Card, Empty, Notice, PageTitle, Sheet } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { splitEvents, useEvents, type EventRow } from '../../lib/events'
 import { dateRangeKo, monthDay } from '../../lib/format'
 import { errorMessage } from '../../lib/supabase'
 import { useToday } from '../../lib/week'
 import { EventForm } from './EventForm'
+import { MonthCalendar } from './MonthCalendar'
+
+type Filter = 'all' | 'upcoming' | 'past'
+const FILTERS: { key: Filter; label: string; title: string }[] = [
+  { key: 'all', label: '전체', title: '전체 일정' },
+  { key: 'upcoming', label: '다가오는', title: '다가오는 일정' },
+  { key: 'past', label: '지난', title: '지난 일정' },
+]
 
 export default function Events() {
   const { isLeader } = useAuth()
   const events = useEvents()
   const today = useToday()
   const navigate = useNavigate()
-  const [adding, setAdding] = useState(false)
-  const [showPast, setShowPast] = useState(false)
-  const { upcoming, past } = splitEvents(events.data ?? [], today)
+  const [month, setMonth] = useState(() => today.slice(0, 7))
+  const [filter, setFilter] = useState<Filter>('all')
+  // 새 일정 창: 열려 있으면 시작일(달력에서 누른 날, + 버튼이면 오늘)
+  const [adding, setAdding] = useState<string | null>(null)
+
+  const all = events.data ?? []
+  const { upcoming, past } = splitEvents(all, today)
+  const list = filter === 'all' ? all : filter === 'upcoming' ? upcoming : past
+  const current = FILTERS.find((f) => f.key === filter)!
 
   return (
     <>
       <PageTitle>목장 일정</PageTitle>
       <div className="flex flex-col gap-4">
-        {isLeader &&
-          (adding ? (
-            <EventForm onCancel={() => setAdding(false)} onDone={(id) => navigate(`/events/${id}`)} />
-          ) : (
-            <Button className="self-start" onClick={() => setAdding(true)}>
-              + 일정 추가
-            </Button>
-          ))}
+        <Card className="p-3">
+          <MonthCalendar
+            month={month}
+            onMonth={setMonth}
+            events={all}
+            today={today}
+            onPickDate={isLeader ? (d) => setAdding(d) : undefined}
+            onOpenEvent={(id) => navigate(`/events/${id}`)}
+          />
+        </Card>
 
         {events.isError && <Notice>{errorMessage(events.error)}</Notice>}
-        {events.isPending && <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>}
 
-        {events.data && (
-          <section>
-            <h2 className="mb-2 px-1 font-display text-lg">다가오는 일정</h2>
-            {upcoming.length === 0 ? (
-              <Card>
-                <Empty color="blue" title="다가오는 일정이 없어요" />
-              </Card>
-            ) : (
-              <EventList events={upcoming} today={today} />
-            )}
-          </section>
-        )}
+        <section>
+          <div className="mb-2 flex items-center justify-between gap-2 px-1">
+            <h2 className="font-display text-lg">{current.title}</h2>
+            {isLeader && <AddButton label="일정 추가" tone="blue" onClick={() => setAdding(today)} />}
+          </div>
+          <div className="mb-3 flex gap-1.5 px-1" role="tablist" aria-label="일정 보기">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                role="tab"
+                aria-selected={filter === f.key}
+                onClick={() => setFilter(f.key)}
+                className={`h-8 rounded-full px-3.5 text-sm transition ${
+                  filter === f.key ? 'bg-navy font-semibold text-white' : 'bg-white text-navy/60 shadow-soft'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
 
-        {past.length > 0 && (
-          <section>
-            <button type="button" onClick={() => setShowPast(!showPast)} className="mb-2 flex items-center gap-1 px-1 font-display text-lg text-navy/70">
-              지난 일정 <span className="text-sm text-navy/40">{past.length}</span>
-              <span className="ml-1 text-sm text-navy/40">{showPast ? '접기' : '펼치기'}</span>
-            </button>
-            {showPast && <EventList events={past} today={today} muted />}
-          </section>
-        )}
+          {events.isPending ? (
+            <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
+          ) : list.length === 0 ? (
+            <Card>
+              <Empty color="blue" title={filter === 'past' ? '지난 일정이 없어요' : filter === 'upcoming' ? '다가오는 일정이 없어요' : '아직 일정이 없어요'} />
+            </Card>
+          ) : (
+            <EventList events={list} today={today} />
+          )}
+        </section>
       </div>
+
+      {adding && (
+        <Sheet onClose={() => setAdding(null)}>
+          <EventForm
+            defaultDate={adding}
+            onCancel={() => setAdding(null)}
+            onDone={() => {
+              // 새 일정이 보이도록 그 달로 이동
+              setMonth(adding.slice(0, 7))
+              setAdding(null)
+            }}
+          />
+        </Sheet>
+      )}
     </>
   )
 }
 
+/** 일정 목록 — 지난 일정은 흐리게 */
 export function EventList({ events, today, muted }: { events: EventRow[]; today: string; muted?: boolean }) {
   return (
     <ul className="flex flex-col gap-2">
       {events.map((e) => {
         const md = monthDay(e.start_date)
+        const ended = (e.end_date ?? e.start_date) < today
+        const dim = muted || ended
         const ongoing = e.start_date <= today && (e.end_date ?? e.start_date) >= today
         return (
           <li key={e.id}>
-            <Link to={`/events/${e.id}`} className={`flex items-center gap-4 rounded-card bg-white p-4 shadow-soft transition hover:shadow-md ${muted ? 'opacity-70' : ''}`}>
-              <div className={`flex w-14 shrink-0 flex-col items-center rounded-2xl py-2 ${muted ? 'bg-navy/5' : 'bg-blue/10'}`}>
+            <Link to={`/events/${e.id}`} className={`flex items-center gap-4 rounded-card bg-white p-4 shadow-soft transition hover:shadow-md ${dim ? 'opacity-70' : ''}`}>
+              <div className={`flex w-14 shrink-0 flex-col items-center rounded-2xl py-2 ${dim ? 'bg-navy/5' : 'bg-blue/10'}`}>
                 <span className="text-xs text-navy/55">{md.month}월</span>
                 <span className="font-display text-2xl leading-none">{md.day}</span>
                 <span className="text-xs text-navy/55">{md.dow}</span>

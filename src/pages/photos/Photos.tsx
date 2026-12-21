@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Card, Empty, Notice, PageTitle } from '../../components/ui'
+import { Icon } from '../../components/Icon'
 import { useAuth } from '../../auth/AuthProvider'
 import { STORAGE_LIMIT, usePhotos, useSignedUrls, useStorageUsage, type Photo } from '../../lib/photos'
 import { useEvents } from '../../lib/events'
@@ -24,8 +25,6 @@ export default function Photos() {
     <>
       <PageTitle>앨범</PageTitle>
       <div className="flex flex-col gap-4">
-        <PhotoUploader />
-
         <div className="grid grid-cols-2 rounded-full bg-white p-1 shadow-soft" role="tablist">
           {(['all', 'albums'] as const).map((t) => (
             <button
@@ -45,21 +44,33 @@ export default function Photos() {
         {photos.isPending && <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>}
 
         {tab === 'all' && photos.data && (
-          photos.data.length === 0 ? (
-            <Card>
-              <Empty color="coral" title="첫 사진을 기다리고 있어요" />
-            </Card>
-          ) : (
-            <>
-              <PhotoGrid photos={shown} onOpen={setOpen} />
-              {photos.data.length > limit && (
-                <button type="button" onClick={() => setLimit(limit + PAGE)} className="mx-auto h-10 rounded-full px-4 text-sm text-navy/60 hover:bg-white">
-                  더 보기
-                </button>
-              )}
-              {open !== null && <PhotoViewer photos={shown} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
-            </>
-          )
+          <PhotoUploader>
+            {({ open: pick, panel }) => (
+              <>
+                {panel}
+                {photos.data.length === 0 ? (
+                  // 빈 앨범: 카드 어디를 눌러도 사진 추가
+                  <button type="button" onClick={pick} className="rounded-card bg-white shadow-soft transition active:scale-[0.99]">
+                    <Empty color="coral" title="첫 사진을 기다리고 있어요">
+                      <span className="mt-3 inline-grid size-12 place-items-center rounded-full bg-coral text-white shadow-soft">
+                        <Icon name="plus" className="size-6 stroke-[2.6]" />
+                      </span>
+                    </Empty>
+                  </button>
+                ) : (
+                  <>
+                    <PhotoGrid photos={shown} onOpen={setOpen} onAdd={pick} />
+                    {photos.data.length > limit && (
+                      <button type="button" onClick={() => setLimit(limit + PAGE)} className="mx-auto h-10 rounded-full px-4 text-sm text-navy/60 hover:bg-white">
+                        더 보기
+                      </button>
+                    )}
+                    {open !== null && <PhotoViewer photos={shown} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
+                  </>
+                )}
+              </>
+            )}
+          </PhotoUploader>
         )}
 
         {tab === 'albums' && photos.data && <Albums photos={photos.data} />}

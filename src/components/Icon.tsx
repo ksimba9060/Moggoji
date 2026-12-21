@@ -11,6 +11,9 @@ export type IconName =
   | 'share'
   | 'user'
   | 'chevron'
+  | 'plus'
+  | 'pin'
+  | 'note'
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -74,6 +77,14 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   chevron: <path d="m9 5 7 7-7 7" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  pin: (
+    <>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </>
+  ),
+  note: <path d="M5 6h14M5 11h14M5 16h9" />,
 }
 
 export function Icon({ name, className = 'size-6' }: { name: IconName; className?: string }) {

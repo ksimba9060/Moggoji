@@ -5,10 +5,21 @@ import { errorMessage } from '../../lib/supabase'
 import { todayKST } from '../../lib/week'
 
 /** 리더: 일정 등록/수정 */
-export function EventForm({ initial, onDone, onCancel }: { initial?: EventRow; onDone: (id: string) => void; onCancel: () => void }) {
+export function EventForm({
+  initial,
+  defaultDate,
+  onDone,
+  onCancel,
+}: {
+  initial?: EventRow
+  /** 새 일정의 시작일 (달력에서 누른 날) */
+  defaultDate?: string
+  onDone: (id: string) => void
+  onCancel: () => void
+}) {
   const [v, setV] = useState<EventInput>({
     title: initial?.title ?? '',
-    start_date: initial?.start_date ?? todayKST(),
+    start_date: initial?.start_date ?? defaultDate ?? todayKST(),
     end_date: initial?.end_date ?? '',
     place: initial?.place ?? '',
     description: initial?.description ?? '',
@@ -30,7 +41,7 @@ export function EventForm({ initial, onDone, onCancel }: { initial?: EventRow; o
     <Card>
       <CardTitle accent="blue">{initial ? '일정 수정' : '새 일정'}</CardTitle>
       <form className="flex flex-col gap-3" onSubmit={onSubmit} noValidate>
-        <Field label="제목" placeholder="예: 목장 엠티" value={v.title} onChange={set('title')} maxLength={100} autoFocus={!initial} />
+        <Field label="제목" placeholder="예: 목장 엠티" value={v.title} onChange={set('title')} maxLength={100} autoFocus={!initial && !defaultDate} />
         <div className="grid grid-cols-2 gap-2">
           <Field label="시작일" type="date" value={v.start_date} onChange={set('start_date')} />
           <Field label="끝나는 날 (선택)" type="date" value={v.end_date ?? ''} min={v.start_date} onChange={set('end_date')} />
