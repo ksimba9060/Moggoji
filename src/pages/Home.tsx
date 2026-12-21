@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, Card, CardTitle, Empty } from '../components/ui'
 import { Friend } from '../components/Friend'
@@ -7,12 +6,9 @@ import { useAuth } from '../auth/AuthProvider'
 import { useWeekPrayers } from '../lib/prayers'
 import { useCurrentWeek, useToday, weekShortLabel } from '../lib/week'
 import { splitEvents, useEvents } from '../lib/events'
-import { usePhotos } from '../lib/photos'
 import { useSarangbangs, useTerms } from '../lib/sarangbang'
 import { useMembers } from '../lib/prayers'
 import { EventList } from './events/Events'
-import { PhotoGrid } from './photos/PhotoGrid'
-import { PhotoViewer } from './photos/PhotoViewer'
 
 export default function Home() {
   return (
@@ -21,11 +17,9 @@ export default function Home() {
 
       <PrayerCard />
 
-      <UpcomingCard />
-
-      <RecentPhotosCard />
-
       <MyRoomCard />
+
+      <UpcomingCard />
     </div>
   )
 }
@@ -63,7 +57,7 @@ function Welcome() {
 
 function PrayerCard() {
   const { profile } = useAuth()
-  const { week, beforeStart } = useCurrentWeek()
+  const { week } = useCurrentWeek()
   const prayers = useWeekPrayers(week)
   const mine = prayers.data?.find((p) => p.member_id === profile?.id)
   const count = prayers.data?.length ?? 0
@@ -71,7 +65,7 @@ function PrayerCard() {
   return (
     <Card>
       <CardTitle accent="mustard" action={<span className="text-sm text-navy/45">{weekShortLabel(week)}</span>}>
-        {beforeStart ? '첫 주 기도제목' : '이번 주 기도제목'}
+        이번 주 기도제목
       </CardTitle>
 
       {prayers.isPending ? (
@@ -132,32 +126,6 @@ function UpcomingCard() {
         <EventList events={upcoming} today={today} />
       )}
     </section>
-  )
-}
-
-function RecentPhotosCard() {
-  const photos = usePhotos()
-  const recent = photos.data?.slice(0, 6) ?? []
-  const [open, setOpen] = useState<number | null>(null)
-  return (
-    <Card>
-      <CardTitle
-        accent="coral"
-        action={
-          <Link to="/photos" className="text-sm text-navy/50 hover:text-navy">
-            사진첩 ›
-          </Link>
-        }
-      >
-        최근 사진
-      </CardTitle>
-      {photos.isPending ? null : recent.length === 0 ? (
-        <Empty color="coral" title="첫 사진을 기다리고 있어요" />
-      ) : (
-        <PhotoGrid photos={recent} onOpen={setOpen} />
-      )}
-      {open !== null && <PhotoViewer photos={recent} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
-    </Card>
   )
 }
 
