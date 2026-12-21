@@ -77,6 +77,8 @@ type ButtonProps = {
   children: ReactNode
   to?: string
   variant?: 'primary' | 'soft' | 'outline' | 'danger'
+  /** sm: 한 줄에 여러 개 놓을 때 쓰는 작은 버튼 */
+  size?: 'md' | 'sm'
   className?: string
   disabled?: boolean
   type?: 'button' | 'submit'
@@ -84,8 +86,9 @@ type ButtonProps = {
 }
 
 /** 알약 모양 버튼 */
-export function Button({ children, to, variant = 'primary', className = '', disabled, type = 'button', onClick }: ButtonProps) {
-  const base = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 font-display text-[15px] transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100'
+export function Button({ children, to, variant = 'primary', size = 'md', className = '', disabled, type = 'button', onClick }: ButtonProps) {
+  const dims = size === 'sm' ? 'h-9 px-3.5 text-sm' : 'h-11 px-5 text-[15px]'
+  const base = `inline-flex ${dims} shrink-0 items-center justify-center gap-1.5 rounded-full font-display whitespace-nowrap transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100`
   const look = {
     primary: 'bg-navy text-white hover:bg-navy/90',
     soft: 'bg-cream text-navy hover:bg-[#ffeccc]',

@@ -388,13 +388,10 @@ function MemberActions({
       />
       <Field label="생일" type="date" value={birthday} onChange={(e) => { setBirthday(e.target.value); setSaved(false) }} />
       {anyError && <Notice>{errorMessage(anyError)}</Notice>}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => save.mutate()} disabled={save.isPending || !name.trim()}>
-          {save.isPending ? '저장 중…' : '저장'}
-        </Button>
-        {saved && <span className="mr-1 text-xs text-navy/40">저장했어요.</span>}
+      <div className="flex items-center gap-2">
         <Button
-          variant="soft"
+          variant="outline"
+          size="sm"
           disabled={resetPin.isPending}
           onClick={() => {
             if (window.confirm(`${member.display_name}님의 비밀번호를 새 임시 비밀번호로 초기화할까요?`)) resetPin.mutate()
@@ -402,14 +399,13 @@ function MemberActions({
         >
           비밀번호 초기화
         </Button>
-        {!isMe && !member.active && (
-          <Button variant="soft" disabled={setActive.isPending} onClick={() => setActive.mutate(true)}>
-            다시 활성화
-          </Button>
-        )}
+        <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending || !name.trim()}>
+          {save.isPending ? '저장 중…' : '저장'}
+        </Button>
         {!isMe && (
           <Button
             variant="danger"
+            size="sm"
             disabled={remove.isPending}
             onClick={() => {
               if (
@@ -424,6 +420,12 @@ function MemberActions({
           </Button>
         )}
       </div>
+      {saved && <span className="-mt-1 text-xs text-navy/40">저장했어요.</span>}
+      {!isMe && !member.active && (
+        <Button variant="soft" size="sm" className="self-start" disabled={setActive.isPending} onClick={() => setActive.mutate(true)}>
+          다시 활성화
+        </Button>
+      )}
     </div>
   )
 }
