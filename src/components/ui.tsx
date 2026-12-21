@@ -37,15 +37,31 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
   )
 }
 
-type ButtonProps = { children: ReactNode; to?: string; variant?: 'primary' | 'soft'; className?: string; disabled?: boolean; type?: 'button' | 'submit' }
+type ButtonProps = {
+  children: ReactNode
+  to?: string
+  variant?: 'primary' | 'soft' | 'danger'
+  className?: string
+  disabled?: boolean
+  type?: 'button' | 'submit'
+  onClick?: () => void
+}
 
 /** 알약 모양 버튼 */
-export function Button({ children, to, variant = 'primary', className = '', disabled, type = 'button' }: ButtonProps) {
+export function Button({ children, to, variant = 'primary', className = '', disabled, type = 'button', onClick }: ButtonProps) {
   const base = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 font-display text-[15px] transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100'
-  const look = variant === 'primary' ? 'bg-navy text-white hover:bg-navy/90' : 'bg-cream text-navy hover:bg-[#ffeccc]'
+  const look = {
+    primary: 'bg-navy text-white hover:bg-navy/90',
+    soft: 'bg-cream text-navy hover:bg-[#ffeccc]',
+    danger: 'bg-coral/10 text-[#b5462a] hover:bg-coral/20',
+  }[variant]
   const cls = `${base} ${look} ${className}`
   if (to && !disabled) return <Link to={to} className={cls}>{children}</Link>
-  return <button type={type} className={cls} disabled={disabled}>{children}</button>
+  return (
+    <button type={type} className={cls} disabled={disabled} onClick={onClick}>
+      {children}
+    </button>
+  )
 }
 
 /** 빈 화면 — 젤리 친구 + 안내 문구 */
@@ -57,4 +73,64 @@ export function Empty({ color = 'coral', title, children }: { color?: FriendColo
       {children && <div className="mt-1 text-sm text-navy/60">{children}</div>}
     </div>
   )
+}
+
+type FieldProps = React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }
+
+/** 라벨이 붙은 입력칸 */
+export function Field({ label, hint, className = '', ...input }: FieldProps) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold">{label}</span>
+      <input
+        {...input}
+        className={`h-12 rounded-2xl border border-navy/10 bg-cream/40 px-4 text-base outline-none transition placeholder:text-navy/30 focus:border-navy/40 focus:bg-white disabled:opacity-50 ${className}`}
+      />
+      {hint && <span className="text-xs text-navy/50">{hint}</span>}
+    </label>
+  )
+}
+
+/** PIN 4자리 입력칸 (숫자 키패드, 가려진 글자) */
+export function PinField(props: Omit<FieldProps, 'type' | 'inputMode' | 'maxLength' | 'pattern'>) {
+  return (
+    <Field
+      {...props}
+      type="password"
+      inputMode="numeric"
+      pattern="\d{4}"
+      maxLength={4}
+      className="tracking-[0.6em]"
+      onChange={(e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4)
+        props.onChange?.(e)
+      }}
+    />
+  )
+}
+
+/** 안내/오류 상자 */
+export function Notice({ tone = 'error', children }: { tone?: 'error' | 'info' | 'success'; children: ReactNode }) {
+  const look = {
+    error: 'bg-coral/10 text-[#b5462a]',
+    info: 'bg-blue/10 text-navy',
+    success: 'bg-green/15 text-[#3f6b1f]',
+  }[tone]
+  return (
+    <p role={tone === 'error' ? 'alert' : 'status'} className={`rounded-2xl px-4 py-3 text-sm ${look}`}>
+      {children}
+    </p>
+  )
+}
+
+/** 작은 배지 */
+export function Badge({ tone = 'gray', children }: { tone?: 'gray' | 'navy' | 'coral' | 'mustard' | 'green'; children: ReactNode }) {
+  const look = {
+    gray: 'bg-navy/5 text-navy/60',
+    navy: 'bg-navy text-white',
+    coral: 'bg-coral/15 text-[#b5462a]',
+    mustard: 'bg-mustard/25 text-[#7a5a10]',
+    green: 'bg-green/20 text-[#3f6b1f]',
+  }[tone]
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${look}`}>{children}</span>
 }

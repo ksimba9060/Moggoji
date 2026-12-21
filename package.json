@@ -1,7 +1,7 @@
 {
   "name": "moggoji",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/jua": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
+    "@tanstack/react-query": "^5.108.9",
     "pretendard": "^1.3.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

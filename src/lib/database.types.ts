@@ -1,0 +1,578 @@
+// 자동 생성 파일 — Supabase 스키마가 바뀌면 다시 생성합니다.
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.2"
+  }
+  public: {
+    Tables: {
+      doc_sync_log: {
+        Row: {
+          id: number
+          message: string | null
+          status: string
+          synced_at: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          message?: string | null
+          status: string
+          synced_at?: string
+          week_start: string
+        }
+        Update: {
+          id?: never
+          message?: string | null
+          status?: string
+          synced_at?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
+      events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          end_date: string | null
+          id: string
+          place: string | null
+          start_date: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          place?: string | null
+          start_date: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          place?: string | null
+          start_date?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      members: {
+        Row: {
+          active: boolean
+          auth_user_id: string | null
+          birthday: string | null
+          created_at: string
+          display_name: string
+          id: string
+          leader_title: string | null
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          auth_user_id?: string | null
+          birthday?: string | null
+          created_at?: string
+          display_name: string
+          id?: string
+          leader_title?: string | null
+          role?: string
+        }
+        Update: {
+          active?: boolean
+          auth_user_id?: string | null
+          birthday?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          leader_title?: string | null
+          role?: string
+        }
+        Relationships: []
+      }
+      photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          event_id: string | null
+          id: string
+          storage_path: string
+          taken_at: string | null
+          thumb_path: string | null
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          storage_path: string
+          taken_at?: string | null
+          thumb_path?: string | null
+          uploaded_by?: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          storage_path?: string
+          taken_at?: string | null
+          thumb_path?: string | null
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photos_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prayer_requests: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          member_id: string
+          updated_at: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          member_id?: string
+          updated_at?: string
+          week_start: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+          updated_at?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prayer_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sarangbang_members: {
+        Row: {
+          member_id: string
+          sarangbang_id: string
+          term_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          sarangbang_id: string
+          term_id: string
+        }
+        Update: {
+          member_id?: string
+          sarangbang_id?: string
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sarangbang_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sarangbang_members_sarangbang_id_term_id_fkey"
+            columns: ["sarangbang_id", "term_id"]
+            isOneToOne: false
+            referencedRelation: "sarangbangs"
+            referencedColumns: ["id", "term_id"]
+          },
+          {
+            foreignKeyName: "sarangbang_members_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "sarangbang_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sarangbang_terms: {
+        Row: {
+          end_date: string
+          id: string
+          is_current: boolean
+          name: string
+          start_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          end_date: string
+          id?: string
+          is_current?: boolean
+          name: string
+          start_date: string
+        }
+        Update: {
+          end_date?: string
+          id?: string
+          is_current?: boolean
+          name?: string
+          start_date?: string
+        }
+        Relationships: []
+      }
+      sarangbangs: {
+        Row: {
+          id: string
+          leader_id: string | null
+          name: string
+          sort_order: number
+          term_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          leader_id?: string | null
+          name: string
+          sort_order?: number
+          term_id: string
+        }
+        Update: {
+          id?: string
+          leader_id?: string | null
+          name?: string
+          sort_order?: number
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sarangbangs_leader_id_fkey"
+            columns: ["leader_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sarangbangs_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "sarangbang_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      visit_members: {
+        Row: {
+          member_id: string
+          visit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          visit_id: string
+        }
+        Update: {
+          member_id?: string
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visit_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visit_members_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      visits: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          place: string | null
+          updated_at: string
+          visit_date: string
+          written_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          place?: string | null
+          updated_at?: string
+          visit_date: string
+          written_by?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          place?: string | null
+          updated_at?: string
+          visit_date?: string
+          written_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visits_written_by_fkey"
+            columns: ["written_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      admin_create_member: {
+        Args: {
+          p_birthday?: string
+          p_name: string
+          p_pin: string
+          p_role?: string
+          p_title?: string
+        }
+        Returns: string
+      }
+      admin_list_members: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          birthday: string
+          created_at: string
+          display_name: string
+          has_logged_in: boolean
+          id: string
+          leader_title: string
+          locked_until: string
+          must_change_pin: boolean
+          role: string
+        }[]
+      }
+      admin_reset_pin: {
+        Args: { p_member_id: string; p_pin: string }
+        Returns: undefined
+      }
+      admin_set_active: {
+        Args: { p_active: boolean; p_member_id: string }
+        Returns: undefined
+      }
+      admin_update_member: {
+        Args: {
+          p_birthday?: string
+          p_member_id: string
+          p_name: string
+          p_role: string
+          p_title?: string
+        }
+        Returns: undefined
+      }
+      change_my_pin: {
+        Args: { p_current: string; p_new: string }
+        Returns: Json
+      }
+      my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
+      pin_login_find_auth_user: { Args: { p_email: string }; Returns: string }
+      pin_login_link: {
+        Args: {
+          p_auth_password: string
+          p_auth_user_id: string
+          p_member_id: string
+        }
+        Returns: undefined
+      }
+      pin_login_verify: {
+        Args: { p_name: string; p_pin: string }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
+

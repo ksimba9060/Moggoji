@@ -1,17 +1,26 @@
 import { ConnectionStatus } from '../components/ConnectionStatus'
-import { Button, Card, CardTitle, PageTitle } from '../components/ui'
+import { Badge, Button, Card, CardTitle, PageTitle } from '../components/ui'
+import { useAuth } from '../auth/AuthProvider'
+import { roleLabel } from '../lib/format'
 
 export default function Settings() {
+  const { profile, signOut } = useAuth()
+
   return (
     <>
       <PageTitle>설정</PageTitle>
       <div className="flex flex-col gap-4">
         <Card>
           <CardTitle accent="coral">내 계정</CardTitle>
-          <p className="mb-4 text-sm text-navy/60">PIN 변경과 로그아웃은 2단계에서 연결돼요.</p>
-          <div className="flex gap-2">
-            <Button variant="soft" disabled>PIN 변경</Button>
-            <Button variant="soft" disabled>로그아웃</Button>
+          {profile && (
+            <p className="mb-4 flex items-center gap-2 text-lg">
+              <span className="font-display">{profile.display_name}</span>
+              <Badge tone={profile.role === 'leader' ? 'navy' : 'gray'}>{roleLabel(profile)}</Badge>
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="soft" to="/change-pin">PIN 바꾸기</Button>
+            <Button variant="soft" onClick={() => void signOut()}>로그아웃</Button>
           </div>
         </Card>
         <Card>

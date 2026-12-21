@@ -1,11 +1,12 @@
 import { Button, Card, CardTitle, Empty } from '../components/ui'
-import { ConnectionStatus } from '../components/ConnectionStatus'
+import { useAuth } from '../auth/AuthProvider'
 
 export default function Home() {
+  const { profile } = useAuth()
   return (
     <div className="flex flex-col gap-4">
       <div className="px-1 pt-2 pb-1">
-        <p className="text-sm text-navy/60">모꼬지 목장에 오신 걸 환영해요</p>
+        <p className="text-sm text-navy/60">{profile ? `${profile.display_name}님, 반가워요` : '모꼬지 목장에 오신 걸 환영해요'}</p>
         <h1 className="font-display text-2xl">오늘도 함께해요!</h1>
       </div>
 
@@ -34,9 +35,6 @@ export default function Home() {
         <CardTitle accent="coral">최근 사진</CardTitle>
         <Empty color="coral" title="첫 사진을 기다리고 있어요">4단계에서 사진 올리기가 열려요.</Empty>
       </Card>
-
-      {/* 1단계 확인용 — 2단계부터는 설정 화면에만 남깁니다. */}
-      <ConnectionStatus />
     </div>
   )
 }

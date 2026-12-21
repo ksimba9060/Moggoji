@@ -49,4 +49,13 @@ GitHub 저장소 **Settings > Secrets and variables > Actions** 의 Variables �
 
 ## 개발 단계
 
-기획서 13장 순서대로 진행합니다. 현재: **1단계(기반) 완료**.
+기획서 13장 순서대로 진행합니다.
+
+- [x] 1단계: 기반 (레이아웃, PWA, 자동 배포)
+- [x] 2단계: 로그인과 권한 (테이블·RLS, PIN 로그인, PIN 변경, 목원 관리)
+- [ ] 3단계: 기도제목
+- [ ] 4단계: 일정과 사진첩
+- [ ] 5단계: 사랑방과 심방 일지
+- [ ] 6단계: 자동화
+
+DB와 로그인 구조는 [`supabase/README.md`](supabase/README.md)를 보세요.

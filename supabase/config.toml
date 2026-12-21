@@ -1,0 +1,6 @@
+# Supabase CLI 설정 (supabase functions deploy 할 때 사용)
+project_id = "vqoecnkdwdgcichhbnrs"
+
+[functions.pin-login]
+# 로그인 전이라 사용자 JWT가 없으므로 꺼 둡니다. 검증은 함수 코드가 직접 합니다.
+verify_jwt = false

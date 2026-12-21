@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { Card, PageTitle } from '../components/ui'
 import { leaderMenu, type NavItem } from '../components/nav'
+import { useAuth } from '../auth/AuthProvider'
 
 const memberLinks: NavItem[] = [
   { to: '/sarangbang', label: '사랑방', icon: 'people' },
@@ -11,6 +12,7 @@ const memberLinks: NavItem[] = [
 ]
 
 export default function More() {
+  const { isLeader } = useAuth()
   return (
     <>
       <PageTitle>더보기</PageTitle>
@@ -18,13 +20,14 @@ export default function More() {
         <Card className="p-2">
           <LinkList items={memberLinks} />
         </Card>
-        {/* 2단계에서 리더에게만 보이도록 바뀝니다. */}
-        <div>
-          <p className="mb-2 px-2 text-xs font-semibold tracking-wide text-navy/45">리더 메뉴</p>
-          <Card className="p-2">
-            <LinkList items={leaderMenu} />
-          </Card>
-        </div>
+        {isLeader && (
+          <div>
+            <p className="mb-2 px-2 text-xs font-semibold tracking-wide text-navy/45">리더 메뉴</p>
+            <Card className="p-2">
+              <LinkList items={leaderMenu} />
+            </Card>
+          </div>
+        )}
       </div>
     </>
   )

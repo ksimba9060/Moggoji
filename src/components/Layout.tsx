@@ -2,16 +2,15 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { Icon } from './Icon'
 import { Logo } from './Logo'
 import { bottomTabs, leaderMenu, memberMenu, type NavItem } from './nav'
-
-// 1단계에서는 아직 로그인이 없어서 리더 메뉴를 그대로 보여 줍니다.
-// 2단계에서 useIsLeader() 로 바꿔 리더에게만 보이게 합니다.
-const SHOW_LEADER_MENU = true
+import { useAuth } from '../auth/AuthProvider'
 
 /** 하단 탭 '더보기'에 속한 화면들 */
 const morePaths = ['/more', '/sarangbang', '/settings', '/leader', '/prayers/me', '/prayers/share']
 
 export function Layout() {
   const { pathname } = useLocation()
+  // 리더 메뉴는 리더에게만 보입니다. (실제 데이터 보호는 DB의 RLS가 합니다)
+  const { isLeader } = useAuth()
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -25,7 +24,7 @@ export function Layout() {
             <SideLink key={item.to} item={item} />
           ))}
         </nav>
-        {SHOW_LEADER_MENU && (
+        {isLeader && (
           <nav className="flex flex-col gap-1">
             <p className="px-4 pb-1 text-xs font-semibold tracking-wide text-navy/45">리더</p>
             {leaderMenu.map((item) => (
