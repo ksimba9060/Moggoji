@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Button, Card, CardTitle, Empty } from '../components/ui'
+import { Button, Card, Empty } from '../components/ui'
 import { Friend } from '../components/Friend'
 import { FriendsTogether } from '../components/FriendsTogether'
 import { useAuth } from '../auth/AuthProvider'
@@ -57,6 +57,19 @@ function Welcome() {
   )
 }
 
+/** 홈 섹션 제목 — 흰 박스 밖, 왼쪽 색 점 + 제목, 오른쪽 보조 */
+function SectionHead({ dot, title, right }: { dot: string; title: string; right?: ReactNode }) {
+  return (
+    <div className="mb-2 flex items-center justify-between px-1">
+      <h2 className="flex items-center gap-2 font-display text-lg">
+        <span className={`inline-block size-2.5 rounded-full ${dot}`} aria-hidden="true" />
+        {title}
+      </h2>
+      {right}
+    </div>
+  )
+}
+
 function PrayerCard() {
   const { profile } = useAuth()
   const { week } = useCurrentWeek()
@@ -65,43 +78,42 @@ function PrayerCard() {
   const count = prayers.data?.length ?? 0
 
   return (
-    <Card>
-      <CardTitle accent="mustard" action={<span className="text-sm text-navy/45">{weekShortLabel(week)}</span>}>
-        이번 주 기도제목
-      </CardTitle>
-
-      {prayers.isPending ? (
-        <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
-      ) : mine ? (
-        <Link to="/prayers" className="block rounded-2xl bg-cream/60 p-4">
-          <p className="mb-1 text-xs font-semibold text-navy/50">내 기도제목</p>
-          <p className="line-clamp-3 whitespace-pre-wrap break-words leading-relaxed">{mine.content}</p>
-        </Link>
-      ) : (
-        <div className="flex items-center gap-4 rounded-2xl bg-cream/60 p-4">
-          <Friend color="mustard" className="size-12 shrink-0" />
-          <div className="flex-1">
-            <p className="font-display">아직 기도제목을 안 올렸어요</p>
-            <p className="text-sm text-navy/60">이번 주 함께 기도할 제목을 나눠 주세요.</p>
+    <section>
+      <SectionHead dot="bg-mustard" title="이번 주 기도제목" right={<span className="text-sm text-navy/45">{weekShortLabel(week)}</span>} />
+      <Card>
+        {prayers.isPending ? (
+          <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
+        ) : mine ? (
+          <Link to="/prayers" className="block rounded-2xl bg-cream/60 p-4">
+            <p className="mb-1 text-xs font-semibold text-navy/50">내 기도제목</p>
+            <p className="line-clamp-3 whitespace-pre-wrap break-words leading-relaxed">{mine.content}</p>
+          </Link>
+        ) : (
+          <div className="flex items-center gap-4 rounded-2xl bg-cream/60 p-4">
+            <Friend color="mustard" className="size-12 shrink-0" />
+            <div className="flex-1">
+              <p className="font-display">아직 기도제목을 안 올렸어요</p>
+              <p className="text-sm text-navy/60">이번 주 함께 기도할 제목을 나눠 주세요.</p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <p className="text-sm text-navy/60">
-          {count > 0 ? (
-            <>
-              목장 식구 <b className="text-navy">{count}명</b>이 올렸어요
-            </>
-          ) : (
-            '아직 아무도 안 올렸어요'
-          )}
-        </p>
-        <Button to="/prayers" variant={mine ? 'soft' : 'primary'}>
-          {mine ? '모두 보기' : '기도제목 쓰기'}
-        </Button>
-      </div>
-    </Card>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-sm text-navy/60">
+            {count > 0 ? (
+              <>
+                목장 식구 <b className="text-navy">{count}명</b>이 올렸어요
+              </>
+            ) : (
+              '아직 아무도 안 올렸어요'
+            )}
+          </p>
+          <Button to="/prayers" variant={mine ? 'soft' : 'primary'}>
+            {mine ? '모두 보기' : '기도제목 쓰기'}
+          </Button>
+        </div>
+      </Card>
+    </section>
   )
 }
 
@@ -110,23 +122,24 @@ function UpcomingCard() {
   const today = useToday()
   const upcoming = splitEvents(events.data ?? [], today).upcoming.slice(0, 3)
   return (
-    <Card>
-      <CardTitle
-        accent="blue"
-        action={
+    <section>
+      <SectionHead
+        dot="bg-blue"
+        title="다가오는 일정"
+        right={
           <Link to="/events" className="text-sm text-navy/50 hover:text-navy">
             전체 ›
           </Link>
         }
-      >
-        다가오는 일정
-      </CardTitle>
+      />
       {events.isPending ? null : upcoming.length === 0 ? (
-        <Empty color="blue" title="다가오는 일정이 없어요" />
+        <Card>
+          <Empty color="blue" title="다가오는 일정이 없어요" />
+        </Card>
       ) : (
-        <EventList events={upcoming} today={today} plain />
+        <EventList events={upcoming} today={today} />
       )}
-    </Card>
+    </section>
   )
 }
 
@@ -143,14 +156,15 @@ function MyRoomCard() {
 
   return (
     <section>
-      <div className="mb-2 flex items-center justify-between px-1">
-        <h2 className="flex items-center gap-2 font-display text-lg">
-          <span className="inline-block size-2.5 rounded-full bg-green" aria-hidden="true" />내 사랑방
-        </h2>
-        <Link to="/sarangbang" className="text-sm text-navy/50 hover:text-navy">
-          편성표 ›
-        </Link>
-      </div>
+      <SectionHead
+        dot="bg-green"
+        title="내 사랑방"
+        right={
+          <Link to="/sarangbang" className="text-sm text-navy/50 hover:text-navy">
+            편성표 ›
+          </Link>
+        }
+      />
       <RoomBox room={mine} members={memberMap} myId={profile?.id} />
     </section>
   )
