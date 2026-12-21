@@ -24,11 +24,10 @@ function fromRow(r: Pick<Row, 'role' | 'leader_title'>): RoleChoice {
   return r.role === 'leader' ? ((r.leader_title as RoleChoice | null) ?? '사랑장') : 'member'
 }
 
-type Issued = { name: string; pin: string; kind: 'new' | 'reset' }
+type Issued = { name: string; pin: string }
 
 export default function Members() {
   const queryClient = useQueryClient()
-  const [adding, setAdding] = useState(false)
   const [issued, setIssued] = useState<Issued | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -50,25 +49,15 @@ export default function Members() {
       <div className="flex flex-col gap-4">
         {issued && <IssuedPin issued={issued} onClose={() => setIssued(null)} />}
 
-        {adding ? (
-          <AddMemberForm
-            onCancel={() => setAdding(false)}
-            onCreated={(i) => {
-              setIssued(i)
-              setAdding(false)
-              void refresh()
-            }}
-          />
-        ) : (
-          <Button className="self-start" onClick={() => setAdding(true)}>
-            + 목원 추가
-          </Button>
-        )}
+        <JoinCodeCard />
 
         <Card className="p-2">
           {members.isPending && <p className="p-4 text-sm text-navy/50">불러오는 중…</p>}
           {members.isError && <div className="p-3"><Notice>{errorMessage(members.error)}</Notice></div>}
           {members.data?.length === 0 && <Empty color="green" title="아직 등록된 목원이 없어요" />}
+          {members.data && members.data.length > 0 && (
+            <p className="px-3 pt-2 pb-1 text-xs text-navy/50">목원은 로그인 화면의 [처음이에요]에서 직접 등록해요. 눌러서 역할 변경·PIN 초기화·비활성화를 할 수 있어요.</p>
+          )}
           <ul className="divide-y divide-navy/5">
             {members.data?.map((m) => (
               <MemberRow
@@ -90,17 +79,17 @@ export default function Members() {
 function IssuedPin({ issued, onClose }: { issued: Issued; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
   const appUrl = `${window.location.origin}${import.meta.env.BASE_URL}`
-  const text = `[모꼬지 목장 앱]\n${appUrl}\n이름: ${issued.name}\n임시 PIN: ${issued.pin}\n처음 들어가면 나만 아는 PIN으로 바꾸게 돼요.`
+  const text = `[모꼬지 목장 앱]\n${appUrl}\n이름: ${issued.name}\n임시 PIN: ${issued.pin}\n로그인하면 나만 아는 PIN으로 바꾸게 돼요.`
 
   return (
     <Card className="border-2 border-mustard/60">
-      <CardTitle accent="mustard">{issued.kind === 'new' ? '목원을 추가했어요' : 'PIN을 초기화했어요'}</CardTitle>
+      <CardTitle accent="mustard">PIN을 초기화했어요</CardTitle>
       <p className="text-sm text-navy/70">
         <b>{issued.name}</b>님의 임시 PIN
       </p>
       <p className="my-2 font-display text-4xl tracking-[0.4em]">{issued.pin}</p>
       <p className="mb-4 text-xs text-navy/55">
-        개인 메시지로만 전해 주세요. 이 창을 닫으면 다시 볼 수 없어요(필요하면 다시 초기화). 첫 로그인 때 새 PIN으로 바꾸게 돼요.
+        개인 메시지로만 전해 주세요. 이 창을 닫으면 다시 볼 수 없어요(필요하면 다시 초기화). 이 PIN으로 로그인하면 새 PIN으로 바꾸게 돼요.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -118,71 +107,102 @@ function IssuedPin({ issued, onClose }: { issued: Issued; onClose: () => void })
   )
 }
 
-function AddMemberForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: (i: Issued) => void }) {
-  const [name, setName] = useState('')
-  const [pin, setPin] = useState(randomTempPin)
-  const [role, setRole] = useState<RoleChoice>('member')
-  const [birthday, setBirthday] = useState('')
 
-  const create = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('admin_create_member', {
-        p_name: name.trim(),
-        p_pin: pin,
-        ...toRole(role),
-        p_birthday: birthday || undefined,
-      })
+function randomJoinCode() {
+  const buf = new Uint32Array(1)
+  crypto.getRandomValues(buf)
+  return String(buf[0] % 1_000_000).padStart(6, '0')
+}
+
+/** 목장 가입 코드 — 이 코드를 아는 사람만 [처음이에요]에서 등록할 수 있어요 */
+function JoinCodeCard() {
+  const queryClient = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [copied, setCopied] = useState(false)
+
+  const code = useQuery({
+    queryKey: ['join_code'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('admin_get_join_code')
+      if (error) throw error
+      return data
+    },
+  })
+
+  const save = useMutation({
+    mutationFn: async (next: string) => {
+      const { error } = await supabase.rpc('admin_set_join_code', { p_code: next })
       if (error) throw error
     },
-    onSuccess: () => onCreated({ name: name.trim(), pin, kind: 'new' }),
+    onSuccess: () => {
+      setEditing(false)
+      setCopied(false)
+      void queryClient.invalidateQueries({ queryKey: ['join_code'] })
+    },
   })
+
+  const appUrl = `${window.location.origin}${import.meta.env.BASE_URL}`
+  const shareText = `[모꼬지 목장 앱]\n${appUrl}\n처음 들어가면 [처음이에요]를 누르고 이름(실명), 나만 아는 PIN 4자리, 가입 코드를 넣어 주세요.\n가입 코드: ${code.data ?? ''}`
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!name.trim() || !/^\d{4}$/.test(pin)) return
-    create.mutate()
+    save.mutate(draft.trim())
   }
 
   return (
     <Card>
-      <CardTitle accent="green">목원 추가</CardTitle>
-      <form className="flex flex-col gap-3" onSubmit={onSubmit}>
-        <Field
-          label="이름"
-          placeholder="실명 (동명이인은 김민지B처럼)"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={20}
-          required
-          autoFocus
-        />
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <Field
-              label="임시 PIN"
-              inputMode="numeric"
-              maxLength={4}
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              className="tracking-[0.4em]"
-            />
+      <CardTitle accent="mustard">목장 가입 코드</CardTitle>
+      {code.isError && <Notice>{errorMessage(code.error)}</Notice>}
+      {!editing ? (
+        <>
+          <p className="font-display text-3xl tracking-[0.2em]">{code.isPending ? '…' : (code.data ?? '없음')}</p>
+          <p className="mt-1 mb-4 text-xs text-navy/55">
+            이 코드를 아는 사람만 직접 등록할 수 있어요. 목장 단톡방에만 공유하고, 밖으로 새면 바꿔 주세요(이미 등록한 목원은 영향 없어요).
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={!code.data} onClick={() => void navigator.clipboard?.writeText(shareText).then(() => setCopied(true))}>
+              {copied ? '복사했어요' : '단톡방 안내 문구 복사'}
+            </Button>
+            <Button
+              variant="soft"
+              onClick={() => {
+                setDraft(code.data ?? '')
+                setEditing(true)
+              }}
+            >
+              코드 바꾸기
+            </Button>
           </div>
-          <Button variant="soft" onClick={() => setPin(randomTempPin())}>
-            다시 뽑기
-          </Button>
-        </div>
-        <RoleSelect value={role} onChange={setRole} />
-        <Field label="생일 (선택)" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
-        {create.isError && <Notice>{errorMessage(create.error)}</Notice>}
-        <div className="flex gap-2">
-          <Button type="submit" disabled={create.isPending || !name.trim() || pin.length !== 4}>
-            {create.isPending ? '추가 중…' : '추가하기'}
-          </Button>
-          <Button variant="soft" onClick={onCancel}>
-            취소
-          </Button>
-        </div>
-      </form>
+        </>
+      ) : (
+        <form className="flex flex-col gap-3" onSubmit={onSubmit}>
+          <div className="flex items-end gap-2">
+            <div className="flex-1">
+              <Field
+                label="새 가입 코드"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value.replace(/\s/g, ''))}
+                maxLength={20}
+                autoFocus
+                hint="띄어쓰기 없이 4~20자"
+              />
+            </div>
+            <Button variant="soft" onClick={() => setDraft(randomJoinCode())}>
+              랜덤
+            </Button>
+          </div>
+          {save.isError && <Notice>{errorMessage(save.error)}</Notice>}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={save.isPending || draft.trim().length < 4}>
+              {save.isPending ? '저장 중…' : '저장'}
+            </Button>
+            <Button variant="soft" onClick={() => setEditing(false)}>
+              취소
+            </Button>
+          </div>
+        </form>
+      )}
     </Card>
   )
 }
@@ -288,7 +308,7 @@ function MemberActions({
       return pin
     },
     onSuccess: (pin) => {
-      onIssued({ name: member.display_name, pin, kind: 'reset' })
+      onIssued({ name: member.display_name, pin })
       onChanged()
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },

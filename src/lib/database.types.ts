@@ -382,16 +382,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_create_member: {
-        Args: {
-          p_birthday?: string
-          p_name: string
-          p_pin: string
-          p_role?: string
-          p_title?: string
-        }
-        Returns: string
-      }
+      admin_get_join_code: { Args: Record<PropertyKey, never>; Returns: string }
       admin_list_members: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -415,6 +406,7 @@ export type Database = {
         Args: { p_active: boolean; p_member_id: string }
         Returns: undefined
       }
+      admin_set_join_code: { Args: { p_code: string }; Returns: undefined }
       admin_update_member: {
         Args: {
           p_birthday?: string
@@ -441,6 +433,10 @@ export type Database = {
       }
       pin_login_verify: {
         Args: { p_name: string; p_pin: string }
+        Returns: Json
+      }
+      pin_register: {
+        Args: { p_code: string; p_name: string; p_pin: string }
         Returns: Json
       }
     }

@@ -6,13 +6,16 @@
 | `migrations/20261221100100_auth_functions.sql` | PIN 로그인·PIN 변경·목원 관리 DB 함수 |
 | `migrations/…_split_write_policies.sql`, `…_enable_pg_net.sql` | 정책 정리, 6단계용 HTTP 확장 |
 | `functions/pin-login/` | 이름 + PIN → 세션 발급 Edge Function |
-| `seed.example.sql` | 리더 초기 계정 예시 (실제 이름·PIN은 커밋 금지) |
+| `migrations/20261221101000_self_register.sql` | 목원 직접 등록(가입 코드), 가입 코드 관리 |
 
 ## 보안 구조
 
 - PIN 해시 등 비밀 정보는 **`private` 스키마**에 있어 API로 아예 노출되지 않습니다.
 - 모든 `public` 테이블에 RLS가 켜져 있고, 로그인하지 않은 사용자(anon)는 어떤 테이블도 읽을 수 없습니다.
-- 리더 기능(목원 추가, PIN 초기화 등)은 DB 함수 안에서 `is_leader()`를 확인합니다. 화면에서 숨기는 것과 별개로 DB가 막습니다.
+- 목원은 로그인 화면 [처음이에요]에서 이름·PIN·**목장 가입 코드**로 직접 등록합니다. 가입 코드를 15분에 10번 틀리면 잠시 등록이 막힙니다.
+- 리더가 한 명도 없을 때 처음 등록한 사람은 리더(목자)가 됩니다. 나머지 리더는 목원 관리에서 역할을 바꿔 줍니다.
+- 가입 코드 값은 저장소가 아니라 DB(`private.settings`)에만 있고, 리더가 앱의 목원 관리 화면에서 보고 바꿉니다.
+- 리더 기능(PIN 초기화, 역할 변경, 비활성화, 가입 코드 등)은 DB 함수 안에서 `is_leader()`를 확인합니다. 화면에서 숨기는 것과 별개로 DB가 막습니다.
 - PIN은 bcrypt 해시로 저장하고, 5번 틀릴 때마다 잠깁니다(10분 → 20분 → 40분 …, 최대 24시간).
 - Edge Function은 Supabase가 자동으로 넣어 주는 secret 키 환경 변수만 씁니다. 코드에 비밀값이 없습니다.
 

@@ -1,7 +1,10 @@
 // =====================================================================
-// pin-login — 이름 + PIN 4자리로 로그인하고 Supabase 세션을 발급합니다.
+// pin-login — 이름 + PIN 4자리로 등록/로그인하고 Supabase 세션을 발급합니다.
 //
-// 1. DB 함수 pin_login_verify 로 PIN 확인 (bcrypt, 5회 실패마다 잠금)
+// mode: 'login'    → DB 함수 pin_login_verify 로 PIN 확인 (bcrypt, 5회 실패마다 잠금)
+// mode: 'register' → DB 함수 pin_register 로 가입 코드 확인 후 새 목원 등록
+//
+// 1. 위 확인
 // 2. 첫 로그인이면 이 목원의 Supabase Auth 계정을 만듭니다
 //    (가상 이메일 m-{member_id}@mokkoji.invalid + 서버만 아는 랜덤 비밀번호)
 // 3. 그 계정으로 로그인해 access/refresh 토큰을 돌려줍니다.
@@ -65,6 +68,10 @@ function randomPassword(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
+type RegisterResult =
+  | { status: 'ok'; member_id: string; is_leader: boolean }
+  | { status: 'too_many' | 'bad_code' | 'bad_name' | 'bad_pin' | 'name_taken' }
+
 type VerifyResult =
   | { status: 'ok'; member_id: string; auth_user_id: string | null; auth_password: string | null; must_change_pin: boolean }
   | { status: 'locked'; locked_until: string }
@@ -76,29 +83,50 @@ Deno.serve(async (req) => {
 
   let name = ''
   let pin = ''
+  let code = ''
+  let mode: 'login' | 'register' = 'login'
   try {
     const body = await req.json()
     name = String(body?.name ?? '').trim()
     pin = String(body?.pin ?? '')
+    code = String(body?.code ?? '').trim()
+    mode = body?.mode === 'register' ? 'register' : 'login'
   } catch {
     return json(req, { ok: false, error: 'bad_request' }, 400)
   }
-  if (!name || name.length > 20 || !/^\d{4}$/.test(pin)) {
-    return json(req, { ok: false, error: 'invalid' })
+  if (!name || name.length > 20) {
+    return json(req, { ok: false, error: mode === 'register' ? 'bad_name' : 'invalid' })
+  }
+  if (!/^\d{4}$/.test(pin)) {
+    return json(req, { ok: false, error: mode === 'register' ? 'bad_pin' : 'invalid' })
   }
 
-  // 1. PIN 확인
-  const { data, error } = await admin.rpc('pin_login_verify', { p_name: name, p_pin: pin })
-  if (error) {
-    console.error('pin_login_verify', error)
-    return json(req, { ok: false, error: 'server' }, 500)
-  }
-  const result = data as VerifyResult
-  if (result.status === 'locked') {
-    return json(req, { ok: false, error: 'locked', locked_until: result.locked_until })
-  }
-  if (result.status !== 'ok') {
-    return json(req, { ok: false, error: 'invalid' })
+  // 1. 등록 또는 PIN 확인
+  let result: { status: 'ok'; member_id: string; auth_user_id: string | null; auth_password: string | null; must_change_pin: boolean }
+
+  if (mode === 'register') {
+    const { data, error } = await admin.rpc('pin_register', { p_name: name, p_pin: pin, p_code: code })
+    if (error) {
+      console.error('pin_register', error)
+      return json(req, { ok: false, error: 'server' }, 500)
+    }
+    const r = data as RegisterResult
+    if (r.status !== 'ok') return json(req, { ok: false, error: r.status })
+    result = { status: 'ok', member_id: r.member_id, auth_user_id: null, auth_password: null, must_change_pin: false }
+  } else {
+    const { data, error } = await admin.rpc('pin_login_verify', { p_name: name, p_pin: pin })
+    if (error) {
+      console.error('pin_login_verify', error)
+      return json(req, { ok: false, error: 'server' }, 500)
+    }
+    const v = data as VerifyResult
+    if (v.status === 'locked') {
+      return json(req, { ok: false, error: 'locked', locked_until: v.locked_until })
+    }
+    if (v.status !== 'ok') {
+      return json(req, { ok: false, error: 'invalid' })
+    }
+    result = v
   }
 
   // 2. 첫 로그인이면 Auth 계정 만들기
