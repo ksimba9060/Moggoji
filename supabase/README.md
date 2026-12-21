@@ -10,6 +10,7 @@
 | `migrations/20261221102000_phone_birthday.sql` | 등록 시 전화번호·생일, 내 정보 수정 (전화번호는 본인·리더만) |
 | `migrations/20261221103000_require_phone_birthday.sql` | 등록·내 정보에서 전화번호·생일 필수 |
 | `migrations/20261221104000_photos_storage.sql` | 사진 저장소(private 버킷 `photos`), 업로드는 본인 폴더만, 삭제는 본인·리더 |
+| `migrations/20261221105000_sarangbang_visits.sql` | 편성 만들기(복사)·현재 편성 지정·목원 배치, 심방 기록 저장 |
 
 ## 보안 구조
 

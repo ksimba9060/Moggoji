@@ -13,6 +13,9 @@ import Prayers from './pages/prayers/Prayers'
 import Events from './pages/events/Events'
 import EventDetail from './pages/events/EventDetail'
 import Photos from './pages/photos/Photos'
+import SarangbangPage from './pages/sarangbang/Sarangbang'
+import SarangbangManage from './pages/sarangbang/SarangbangManage'
+import Visits from './pages/visits/Visits'
 import MyPrayers from './pages/prayers/MyPrayers'
 
 // GitHub Pages는 서버 라우팅을 지원하지 않으므로 HashRouter(/#/prayers)를 씁니다.
@@ -38,16 +41,16 @@ export default function App() {
             <Route path="events" element={<Events />} />
             <Route path="events/:id" element={<EventDetail />} />
             <Route path="photos" element={<Photos />} />
-            <Route path="sarangbang" element={<Placeholder title="사랑방" accent="green" />} />
+            <Route path="sarangbang" element={<SarangbangPage />} />
             <Route path="more" element={<More />} />
             <Route path="settings" element={<Settings />} />
 
             {/* 리더 전용 — 화면은 여기서 막고, 데이터는 DB의 RLS가 막습니다. */}
             <Route path="leader" element={<RequireLeader />}>
               <Route path="members" element={<Members />} />
-              <Route path="visits" element={<Placeholder title="심방 일지" accent="coral" />} />
+              <Route path="visits" element={<Visits />} />
               <Route path="events" element={<Navigate to="/events" replace />} />
-              <Route path="sarangbang" element={<Placeholder title="사랑방 편성" accent="green" />} />
+              <Route path="sarangbang" element={<SarangbangManage />} />
               <Route path="sync" element={<Placeholder title="구글 독스 동기화" accent="mustard" />} />
             </Route>
 

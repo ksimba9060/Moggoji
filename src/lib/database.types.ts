@@ -409,6 +409,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_assign_member: {
+        Args: { p_member: string; p_sarangbang: string; p_term: string }
+        Returns: undefined
+      }
+      admin_create_term: {
+        Args: {
+          p_copy_from?: string
+          p_end: string
+          p_name: string
+          p_start: string
+        }
+        Returns: string
+      }
       admin_get_join_code: { Args: Record<PropertyKey, never>; Returns: string }
       admin_list_members: {
         Args: Record<PropertyKey, never>
@@ -434,6 +447,7 @@ export type Database = {
         Args: { p_active: boolean; p_member_id: string }
         Returns: undefined
       }
+      admin_set_current_term: { Args: { p_term: string }; Returns: undefined }
       admin_set_join_code: { Args: { p_code: string }; Returns: undefined }
       admin_storage_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_update_member: {
@@ -474,6 +488,16 @@ export type Database = {
           p_pin: string
         }
         Returns: Json
+      }
+      save_visit: {
+        Args: {
+          p_content: string
+          p_date: string
+          p_id: string
+          p_member_ids: string[]
+          p_place: string
+        }
+        Returns: string
       }
       update_my_info: {
         Args: { p_birthday: string; p_phone: string }

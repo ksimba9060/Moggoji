@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Card, CardTitle, Empty, Field, Notice, PageTitle } from '../../components/ui'
 import { Icon } from '../../components/Icon'
@@ -339,11 +340,16 @@ function MemberActions({
         onChange={(e) => { setPhone(formatPhoneInput(e.target.value)); setSaved(false) }}
       />
       <Field label="생일" type="date" value={birthday} onChange={(e) => { setBirthday(e.target.value); setSaved(false) }} />
-      {member.phone && (
-        <a href={`tel:${member.phone}`} className="self-start text-sm text-blue underline underline-offset-4">
-          {member.phone}로 전화하기
-        </a>
-      )}
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {member.phone && (
+          <a href={`tel:${member.phone}`} className="text-sm text-blue underline underline-offset-4">
+            {member.phone}로 전화하기
+          </a>
+        )}
+        <Link to={`/leader/visits?member=${member.id}`} className="text-sm text-blue underline underline-offset-4">
+          심방 기록 보기
+        </Link>
+      </div>
       {anyError && <Notice>{errorMessage(anyError)}</Notice>}
       {saved && <Notice tone="success">저장했어요.</Notice>}
       <div className="flex flex-wrap gap-2">

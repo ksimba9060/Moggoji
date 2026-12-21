@@ -55,7 +55,6 @@ export function PhotoUploader({ fixedEventId, label = '사진 올리기' }: { fi
           <Button onClick={() => input.current?.click()} className="self-start">
             + {label}
           </Button>
-          {result && result.failed === 0 && <Notice tone="success">사진 {result.total}장을 올렸어요.</Notice>}
           {result && result.failed > 0 && (
             <Notice>
               {result.total}장 중 {result.failed}장을 올리지 못했어요. 다시 시도해 주세요.
