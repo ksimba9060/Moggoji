@@ -91,7 +91,7 @@ export function Field({ label, hint, className = '', ...input }: FieldProps) {
   )
 }
 
-/** PIN 4자리 입력칸 (숫자 키패드, 가려진 글자) */
+/** 비밀번호 4자리 입력칸 (숫자 키패드, 가려진 글자) */
 export function PinField(props: Omit<FieldProps, 'type' | 'inputMode' | 'maxLength' | 'pattern'>) {
   return (
     <Field

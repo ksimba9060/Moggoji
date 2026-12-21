@@ -9,13 +9,13 @@ const registerErrors: Record<RegisterError, string> = {
   too_many: '가입 코드를 여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.',
   name_taken: '이미 등록된 이름이에요. 본인이면 로그인 화면에서 들어오세요. 동명이인이면 "김민지B"처럼 구분해서 등록해 주세요.',
   bad_name: '이름을 1~20자로 입력해 주세요.',
-  bad_pin: '같은 숫자나 연속된 숫자(예: 1111, 1234)는 PIN으로 쓸 수 없어요.',
+  bad_pin: '같은 숫자나 연속된 숫자(예: 1111, 1234)는 비밀번호로 쓸 수 없어요.',
   bad_phone: '전화번호를 확인해 주세요. (예: 010-1234-5678)',
   bad_birthday: '생일을 확인해 주세요.',
   server: '지금은 등록할 수 없어요. 잠시 후 다시 해 주세요.',
 }
 
-/** 처음 온 목원 등록 — 이름·전화번호·생일·PIN·가입 코드 */
+/** 처음 온 목원 등록 — 이름·전화번호·생일·비밀번호·가입 코드 */
 export default function Join() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
@@ -34,9 +34,9 @@ export default function Join() {
     if (!phone.trim()) return setError('전화번호를 입력해 주세요.')
     if (!isValidPhone(phone)) return setError(registerErrors.bad_phone)
     if (!birthday) return setError('생일을 입력해 주세요.')
-    if (!/^\d{4}$/.test(pin)) return setError('PIN 4자리를 정해 주세요.')
+    if (!/^\d{4}$/.test(pin)) return setError('비밀번호 4자리를 정해 주세요.')
     if (isWeakPin(pin)) return setError(registerErrors.bad_pin)
-    if (pin !== pin2) return setError('PIN 확인이 서로 달라요.')
+    if (pin !== pin2) return setError('비밀번호 확인이 서로 달라요.')
     if (!code.trim()) return setError('목장 가입 코드를 입력해 주세요.')
 
     setBusy(true)
@@ -57,7 +57,7 @@ export default function Join() {
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <Logo className="h-14" />
           <h1 className="font-display text-2xl">목장에 처음 왔어요</h1>
-          <p className="text-sm text-navy/60">한 번만 등록하면 다음부터는 이름과 PIN으로 들어와요.</p>
+          <p className="text-sm text-navy/60">한 번만 등록하면 다음부터는 이름과 비밀번호로 들어와요.</p>
         </div>
         <form className="flex flex-col gap-3 rounded-card bg-white p-6 shadow-soft" onSubmit={onSubmit} noValidate>
           <Field
@@ -89,7 +89,7 @@ export default function Join() {
             hint="목장 식구들이 생일을 축하할 수 있게 보여요."
           />
           <PinField
-            label="PIN 4자리 정하기"
+            label="비밀번호 4자리 정하기"
             placeholder="••••"
             autoComplete="new-password"
             value={pin}
@@ -97,7 +97,7 @@ export default function Join() {
             hint="같은 숫자 4개나 1234 같은 연속 숫자는 안 돼요."
           />
           <PinField
-            label="PIN 한 번 더"
+            label="비밀번호 한 번 더"
             placeholder="••••"
             autoComplete="new-password"
             value={pin2}

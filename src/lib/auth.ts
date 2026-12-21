@@ -31,7 +31,7 @@ async function startSession(name: string, accessToken: string, refreshToken: str
   return true
 }
 
-/** 로그인: 이름 + PIN → Edge Function(pin-login)이 확인 후 세션 발급 */
+/** 로그인: 이름 + 비밀번호 → Edge Function(pin-login)이 확인 후 세션 발급 */
 export async function pinLogin(name: string, pin: string): Promise<LoginResult> {
   const data = await callPinLogin({ mode: 'login', name: name.trim(), pin })
   if (!data.ok) {
@@ -45,7 +45,7 @@ export async function pinLogin(name: string, pin: string): Promise<LoginResult> 
 
 export type RegisterInput = { name: string; pin: string; code: string; phone: string; birthday: string }
 
-/** 처음 등록: 이름 + 전화번호 + 생일 + 새 PIN + 목장 가입 코드 → 등록 후 바로 로그인 */
+/** 처음 등록: 이름 + 전화번호 + 생일 + 새 비밀번호 + 목장 가입 코드 → 등록 후 바로 로그인 */
 export async function pinRegister(input: RegisterInput): Promise<RegisterResult> {
   const { name, pin, code, phone, birthday } = input
   const data = await callPinLogin({ mode: 'register', name: name.trim(), pin, code: code.trim(), phone: phone.trim(), birthday })
@@ -69,14 +69,14 @@ export async function logout() {
   await supabase.auth.signOut()
 }
 
-/** 너무 쉬운 PIN(같은 숫자 4개, 연속 숫자) — DB 함수와 같은 규칙 */
+/** 너무 쉬운 비밀번호(같은 숫자 4개, 연속 숫자) — DB 함수와 같은 규칙 */
 export function isWeakPin(pin: string) {
   const seq = '0123456789'
   const rev = '9876543210'
   return /^(\d)\1{3}$/.test(pin) || seq.includes(pin) || rev.includes(pin)
 }
 
-/** 리더가 쓸 임시 PIN (쉬운 번호 제외) */
+/** 리더가 쓸 임시 비밀번호 (쉬운 번호 제외) */
 export function randomTempPin(): string {
   const buf = new Uint32Array(1)
   for (;;) {

@@ -13,7 +13,7 @@ const myMenu: NavItem[] = [
 
 const accountMenu: NavItem[] = [
   { to: '/settings', label: '내 정보 수정', icon: 'user' },
-  { to: '/change-pin', label: 'PIN 바꾸기', icon: 'sliders' },
+  { to: '/change-pin', label: '비밀번호 바꾸기', icon: 'sliders' },
 ]
 
 function birthdayKo(d: string | null) {

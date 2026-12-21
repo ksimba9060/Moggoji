@@ -18,7 +18,7 @@ export default function Login() {
     e.preventDefault()
     if (busy) return
     if (!name.trim()) return setError('이름을 입력해 주세요.')
-    if (!/^\d{4}$/.test(pin)) return setError('PIN 4자리를 입력해 주세요.')
+    if (!/^\d{4}$/.test(pin)) return setError('비밀번호 4자리를 입력해 주세요.')
 
     setBusy(true)
     setError(null)
@@ -32,10 +32,10 @@ export default function Login() {
     setPin('')
     if (result.error === 'locked') {
       setError(
-        `PIN을 여러 번 틀려서 잠시 잠겼어요.${result.lockedUntil ? ` ${timeKo(result.lockedUntil)} 이후에` : ' 잠시 뒤'} 다시 해 주세요. 급하면 리더에게 PIN 초기화를 부탁해 주세요.`,
+        `비밀번호를 여러 번 틀려서 잠시 잠겼어요.${result.lockedUntil ? ` ${timeKo(result.lockedUntil)} 이후에` : ' 잠시 뒤'} 다시 해 주세요. 급하면 리더에게 비밀번호 초기화를 부탁해 주세요.`,
       )
     } else if (result.error === 'invalid') {
-      setError('이름 또는 PIN이 맞지 않아요. PIN을 잊었다면 리더에게 초기화를 부탁해 주세요.')
+      setError('이름 또는 비밀번호가 맞지 않아요. 비밀번호를 잊었다면 리더에게 초기화를 부탁해 주세요.')
     } else {
       setError('지금은 로그인할 수 없어요. 잠시 후 다시 해 주세요.')
     }
@@ -59,7 +59,7 @@ export default function Login() {
             maxLength={20}
           />
           <PinField
-            label="PIN 4자리"
+            label="비밀번호 4자리"
             placeholder="••••"
             autoComplete="current-password"
             value={pin}

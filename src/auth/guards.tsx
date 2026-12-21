@@ -11,7 +11,7 @@ export function FullScreenLoading() {
   )
 }
 
-/** 로그인해야 들어올 수 있는 화면. 임시 PIN이면 PIN 변경 화면으로 보냅니다. */
+/** 로그인해야 들어올 수 있는 화면. 임시 비밀번호면 비밀번호 변경 화면으로 보냅니다. */
 export function RequireAuth() {
   const { status, profile } = useAuth()
   const location = useLocation()

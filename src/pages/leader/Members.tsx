@@ -76,17 +76,17 @@ export default function Members() {
 function IssuedPin({ issued, onClose }: { issued: Issued; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
   const appUrl = `${window.location.origin}${import.meta.env.BASE_URL}`
-  const text = `[모꼬지 목장 앱]\n${appUrl}\n이름: ${issued.name}\n임시 PIN: ${issued.pin}\n로그인하면 나만 아는 PIN으로 바꾸게 돼요.`
+  const text = `[모꼬지 목장 앱]\n${appUrl}\n이름: ${issued.name}\n임시 비밀번호: ${issued.pin}\n로그인하면 나만 아는 비밀번호로 바꾸게 돼요.`
 
   return (
     <Card className="border-2 border-mustard/60">
-      <CardTitle accent="mustard">PIN을 초기화했어요</CardTitle>
+      <CardTitle accent="mustard">비밀번호를 초기화했어요</CardTitle>
       <p className="text-sm text-navy/70">
-        <b>{issued.name}</b>님의 임시 PIN
+        <b>{issued.name}</b>님의 임시 비밀번호
       </p>
       <p className="my-2 font-display text-4xl tracking-[0.4em]">{issued.pin}</p>
       <p className="mb-4 text-xs text-navy/55">
-        개인 메시지로만 전해 주세요. 이 창을 닫으면 다시 볼 수 없어요(필요하면 다시 초기화). 이 PIN으로 로그인하면 새 PIN으로 바꾸게 돼요.
+        개인 메시지로만 전해 주세요. 이 창을 닫으면 다시 볼 수 없어요(필요하면 다시 초기화). 이 비밀번호로 로그인하면 새 비밀번호로 바꾸게 돼요.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -111,7 +111,7 @@ function randomJoinCode() {
   return String(buf[0] % 1_000_000).padStart(6, '0')
 }
 
-/** 목장 가입 코드 — 이 코드를 아는 사람만 [처음이에요]에서 등록할 수 있어요 */
+/** 목장 가입 코드 — 이 코드를 아는 사람만 [목장에 처음 왔어요]에서 등록할 수 있어요 */
 function JoinCodeCard() {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
@@ -140,7 +140,7 @@ function JoinCodeCard() {
   })
 
   const appUrl = `${window.location.origin}${import.meta.env.BASE_URL}`
-  const shareText = `[모꼬지 목장 앱]\n${appUrl}\n처음 들어가면 [처음이에요]를 누르고 이름(실명), 나만 아는 PIN 4자리, 가입 코드를 넣어 주세요.\n가입 코드: ${code.data ?? ''}`
+  const shareText = `[모꼬지 목장 앱]\n${appUrl}\n처음 들어가면 [목장에 처음 왔어요]를 누르고 이름(실명), 전화번호, 생일, 나만 아는 비밀번호 4자리, 가입 코드를 넣어 주세요.\n가입 코드: ${code.data ?? ''}`
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -249,7 +249,7 @@ function MemberRow({
             {member.role === 'leader' && <Badge tone="navy">{roleLabel({ role: 'leader', leader_title: member.leader_title as '목자' | '사랑장' | null })}</Badge>}
             {!member.active && <Badge>비활성</Badge>}
             {member.active && member.locked_until && <Badge tone="coral">잠김</Badge>}
-            {member.active && member.must_change_pin && <Badge tone="mustard">임시 PIN</Badge>}
+            {member.active && member.must_change_pin && <Badge tone="mustard">임시 비밀번호</Badge>}
           </div>
           {(member.phone || member.birthday) && (
             <p className="mt-0.5 text-xs text-navy/55">
@@ -360,10 +360,10 @@ function MemberActions({
           variant="soft"
           disabled={resetPin.isPending}
           onClick={() => {
-            if (window.confirm(`${member.display_name}님의 PIN을 새 임시 PIN으로 초기화할까요?`)) resetPin.mutate()
+            if (window.confirm(`${member.display_name}님의 비밀번호를 새 임시 비밀번호로 초기화할까요?`)) resetPin.mutate()
           }}
         >
-          PIN 초기화
+          비밀번호 초기화
         </Button>
         {!isMe &&
           (member.active ? (
