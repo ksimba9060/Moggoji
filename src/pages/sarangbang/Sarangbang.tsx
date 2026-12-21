@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Button, Card, Empty, Notice, PageTitle } from '../../components/ui'
+import { Card, Empty, Notice, PageTitle } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMembers } from '../../lib/prayers'
 import { roundNumbers, useSarangbangs, useTerms } from '../../lib/sarangbang'
@@ -28,13 +28,7 @@ export default function SarangbangPage() {
           <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
         ) : !current || (rooms.data?.length ?? 0) === 0 ? (
           <Card>
-            <Empty color="green" title="아직 편성 전이에요">
-              {isLeader && (
-                <div className="mt-4">
-                  <Button to="/leader/sarangbang">편성하기</Button>
-                </div>
-              )}
-            </Empty>
+            <Empty color="green" title="아직 편성 전이에요" />
           </Card>
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -42,12 +36,6 @@ export default function SarangbangPage() {
               <RoomBox key={r.id} room={r} members={memberMap} myId={profile?.id} />
             ))}
           </div>
-        )}
-
-        {isLeader && current && (
-          <Button variant="outline" className="self-start" to="/leader/sarangbang">
-            편성 관리
-          </Button>
         )}
       </div>
     </>

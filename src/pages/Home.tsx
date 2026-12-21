@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { Button, Card, CardTitle, Empty } from '../components/ui'
 import { Friend } from '../components/Friend'
@@ -9,6 +10,7 @@ import { splitEvents, useEvents } from '../lib/events'
 import { useSarangbangs, useTerms } from '../lib/sarangbang'
 import { useMembers } from '../lib/prayers'
 import { EventList } from './events/Events'
+import { RoomBox } from './sarangbang/RoomBox'
 
 export default function Home() {
   return (
@@ -129,50 +131,28 @@ function UpcomingCard() {
   )
 }
 
+/** 내가 속한 사랑방이 있을 때만: 편성표와 같은 흰 박스로 */
 function MyRoomCard() {
   const { profile } = useAuth()
   const terms = useTerms()
   const current = terms.data?.find((t) => t.is_current)
   const rooms = useSarangbangs(current?.id)
   const members = useMembers()
+  const memberMap = useMemo(() => new Map(members.data?.map((m) => [m.id, m])), [members.data])
   const mine = rooms.data?.find((r) => r.leader_id === profile?.id || (profile && r.memberIds.includes(profile.id)))
-  const nameOf = (id: string) => members.data?.find((m) => m.id === id)?.display_name ?? ''
-  const others = mine ? mine.memberIds.filter((id) => id !== mine.leader_id && id !== profile?.id) : []
+  if (!mine) return null
 
   return (
-    <Card>
-      <CardTitle
-        accent="green"
-        action={
-          current && (
-            <Link to="/sarangbang" className="text-sm text-navy/50 hover:text-navy">
-              편성표 ›
-            </Link>
-          )
-        }
-      >
-        내 사랑방
-      </CardTitle>
-      {terms.isPending || (current && rooms.isPending) ? null : !current ? (
-        <Empty color="green" title="아직 편성 전이에요" />
-      ) : !mine ? (
-        <p className="text-sm text-navy/60">이번 편성에서 아직 사랑방이 정해지지 않았어요.</p>
-      ) : (
-        <Link to="/sarangbang" className="block rounded-2xl bg-green/10 p-4">
-          <p className="font-display text-xl">{mine.name}</p>
-          {mine.leader_id && (
-            <p className="mt-1 text-sm">
-              <span className="text-navy/50">사랑장 </span>
-              <b>{mine.leader_id === profile?.id ? '나' : nameOf(mine.leader_id)}</b>
-            </p>
-          )}
-          {others.length > 0 && (
-            <p className="mt-1 text-sm text-navy/70">
-              함께하는 식구 {others.map(nameOf).filter(Boolean).join(', ')}
-            </p>
-          )}
+    <section>
+      <div className="mb-2 flex items-center justify-between px-1">
+        <h2 className="flex items-center gap-2 font-display text-lg">
+          <span className="inline-block size-2.5 rounded-full bg-green" aria-hidden="true" />내 사랑방
+        </h2>
+        <Link to="/sarangbang" className="text-sm text-navy/50 hover:text-navy">
+          편성표 ›
         </Link>
-      )}
-    </Card>
+      </div>
+      <RoomBox room={mine} members={memberMap} myId={profile?.id} />
+    </section>
   )
 }

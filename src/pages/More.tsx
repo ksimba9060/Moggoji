@@ -23,13 +23,13 @@ export default function More() {
           <div className="grid size-16 shrink-0 place-items-center rounded-full bg-cream">
             <Friend color={isLeader ? 'blue' : 'green'} className="size-11" />
           </div>
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="truncate font-display text-2xl">{profile.label}</span>
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
             <Badge tone={isLeader ? 'navy' : 'gray'}>{roleLabel(profile)}</Badge>
+            <span className="font-display text-xl leading-tight whitespace-nowrap">{profile.label}</span>
           </div>
           <Link
             to="/settings"
-            className="shrink-0 rounded-full border border-navy/15 px-3 py-1.5 text-sm text-navy/70 transition hover:bg-cream/60"
+            className="shrink-0 rounded-full border border-navy/15 px-2.5 py-1 text-xs text-navy/70 transition hover:bg-cream/60"
           >
             내 정보 수정
           </Link>
