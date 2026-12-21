@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { Badge, Card, CardTitle, Empty, Notice, PageTitle } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMembers, useWeekPrayers } from '../../lib/prayers'
@@ -39,16 +39,7 @@ export default function Prayers() {
         {!prayers.isPending && <MyPrayerEditor key={week + (mine?.updated_at ?? '')} week={week} mine={mine} canWrite />}
 
         <Card>
-          <CardTitle
-            accent="mustard"
-            action={
-              <Link to="/prayers/me" className="text-sm text-navy/50 hover:text-navy">
-                내 기도제목 모아 보기 ›
-              </Link>
-            }
-          >
-            함께 기도해요
-          </CardTitle>
+          <CardTitle accent="mustard">함께 기도해요</CardTitle>
           {prayers.isPending ? (
             <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
           ) : all.length === 0 ? (
