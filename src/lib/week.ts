@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 // 주간 기도제목의 "주"는 주일(일요일)부터 시작합니다. 날짜는 모두 한국 시간 기준.
 // 기간: 2027-01-03(주일) ~ 2028-12-31(주일), 105주 — DB 제약과 같습니다.
 
@@ -35,22 +37,59 @@ export function isValidWeek(week: string | null | undefined): week is string {
   return !!week && /^\d{4}-\d{2}-\d{2}$/.test(week) && parse(week).getUTCDay() === 0 && week >= FIRST_WEEK && week <= LAST_WEEK
 }
 
-/** 실제 오늘이 속한 주 (기간 밖이면 그대로) */
-export function realThisWeek() {
-  return weekStartOf(todayKST())
-}
-
-/** 화면에서 "이번 주"로 쓸 주 — 시작 전이면 첫 주, 끝난 뒤면 마지막 주 */
-export function currentWeek(): string {
-  const w = realThisWeek()
+/** 화면에서 "이번 주"로 쓸 주 — 매주 주일 0시(한국 시간)에 그 주일 날짜로 바뀝니다.
+ *  기간 시작 전이면 첫 주, 끝난 뒤면 마지막 주 */
+export function currentWeek(today: string = todayKST()): string {
+  const w = weekStartOf(today)
   if (w < FIRST_WEEK) return FIRST_WEEK
   if (w > LAST_WEEK) return LAST_WEEK
   return w
 }
 
 /** 아직 기도제목 기간 시작 전인지 */
-export function beforeStart() {
-  return realThisWeek() < FIRST_WEEK
+export function beforeStart(today: string = todayKST()) {
+  return weekStartOf(today) < FIRST_WEEK
+}
+
+/** 다음 한국 시간 자정까지 남은 ms */
+function msUntilNextKstMidnight() {
+  const DAY = 24 * 3600 * 1000
+  const KST = 9 * 3600 * 1000
+  const now = Date.now()
+  return Math.floor((now + KST) / DAY) * DAY + DAY - KST - now
+}
+
+/** 오늘 날짜(한국 시간). 앱을 켜 둔 채 자정을 넘기거나, 다시 열었을 때 바로 바뀝니다. */
+export function useToday() {
+  const [today, setToday] = useState(todayKST)
+  useEffect(() => {
+    const update = () => setToday(todayKST())
+    let timer = 0
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        update()
+        schedule()
+      }, msUntilNextKstMidnight() + 1000)
+    }
+    schedule()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') update()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', update)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', update)
+    }
+  }, [])
+  return today
+}
+
+/** 이번 주(주일 날짜) — 주일 0시가 되면 자동으로 바뀜 */
+export function useCurrentWeek() {
+  const today = useToday()
+  return { week: currentWeek(today), beforeStart: beforeStart(today), today }
 }
 
 /** 1주차부터 */

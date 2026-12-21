@@ -1,9 +1,8 @@
 import { Icon } from '../../components/Icon'
-import { FIRST_WEEK, LAST_WEEK, addWeeks, currentWeek, weekLabel, weekNumber } from '../../lib/week'
+import { FIRST_WEEK, LAST_WEEK, addWeeks, weekLabel, weekNumber } from '../../lib/week'
 
 /** ‹ 2027년 1월 3일 주일 · 1주차 › */
-export function WeekNav({ week, onChange }: { week: string; onChange: (w: string) => void }) {
-  const thisWeek = currentWeek()
+export function WeekNav({ week, thisWeek, onChange }: { week: string; thisWeek: string; onChange: (w: string) => void }) {
   const prev = addWeeks(week, -1)
   const next = addWeeks(week, 1)
   const canPrev = prev >= FIRST_WEEK

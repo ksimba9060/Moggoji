@@ -3,13 +3,13 @@ import { Button, Card, Empty, Notice, PageTitle } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMyPrayers } from '../../lib/prayers'
 import { errorMessage } from '../../lib/supabase'
-import { currentWeek, weekLabel, weekNumber } from '../../lib/week'
+import { useCurrentWeek, weekLabel, weekNumber } from '../../lib/week'
 
 /** 내 기도제목 모아 보기 — 지난 기도의 흐름 */
 export default function MyPrayers() {
   const { profile } = useAuth()
   const mine = useMyPrayers(profile?.id)
-  const thisWeek = currentWeek()
+  const { week: thisWeek } = useCurrentWeek()
 
   return (
     <>

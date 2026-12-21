@@ -1,18 +1,20 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Badge, Card, CardTitle, Empty, Notice, PageTitle } from '../../components/ui'
+import { Card, CardTitle, Empty, Notice, PageTitle } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMembers, useWeekPrayers } from '../../lib/prayers'
 import { errorMessage } from '../../lib/supabase'
-import { beforeStart, currentWeek, isValidWeek, weekLabel } from '../../lib/week'
+import { isValidWeek, useCurrentWeek, weekLabel } from '../../lib/week'
 import { WeekNav } from './WeekNav'
 import { MyPrayerEditor } from './MyPrayerEditor'
 
 export default function Prayers() {
   const [params, setParams] = useSearchParams()
   const requested = params.get('week')
-  const week = isValidWeek(requested) && requested <= currentWeek() ? requested : currentWeek()
-  const { profile, isLeader } = useAuth()
+  const { week: thisWeek, beforeStart } = useCurrentWeek()
+  // 주소에 ?week= 가 없으면 항상 이번 주 → 주일 0시에 자동으로 다음 주로 넘어감
+  const week = isValidWeek(requested) && requested < thisWeek ? requested : thisWeek
+  const { profile } = useAuth()
   const members = useMembers()
   const prayers = useWeekPrayers(week)
 
@@ -21,16 +23,14 @@ export default function Prayers() {
   const others = (prayers.data ?? [])
     .filter((p) => p.member_id !== profile?.id)
     .sort((a, b) => (nameOf.get(a.member_id) ?? '').localeCompare(nameOf.get(b.member_id) ?? '', 'ko'))
-  const wroteIds = new Set(prayers.data?.map((p) => p.member_id))
-  const missing = (members.data ?? []).filter((m) => m.active && !wroteIds.has(m.id))
 
   return (
     <>
       <PageTitle>기도제목</PageTitle>
-      <WeekNav week={week} onChange={(w) => setParams(w === currentWeek() ? {} : { week: w }, { replace: true })} />
+      <WeekNav week={week} thisWeek={thisWeek} onChange={(w) => setParams(w === thisWeek ? {} : { week: w }, { replace: true })} />
 
       <div className="flex flex-col gap-4">
-        {beforeStart() && week === currentWeek() && (
+        {beforeStart && week === thisWeek && (
           <Notice tone="info">기도제목은 {weekLabel(week)}부터 시작해요. 첫 주 기도제목을 미리 올려 둘 수 있어요.</Notice>
         )}
 
@@ -65,24 +65,6 @@ export default function Prayers() {
           )}
         </Card>
 
-        {isLeader && members.data && prayers.data && (
-          <Card>
-            <CardTitle accent="coral" action={<Badge tone="navy">리더</Badge>}>
-              아직 안 올린 사람 {missing.length > 0 && <span className="text-navy/50">{missing.length}</span>}
-            </CardTitle>
-            {missing.length === 0 ? (
-              <p className="text-sm text-navy/60">모두 올렸어요!</p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {missing.map((m) => (
-                  <span key={m.id} className="rounded-full bg-cream px-3 py-1 text-sm">
-                    {m.display_name}
-                  </span>
-                ))}
-              </div>
-            )}
-          </Card>
-        )}
       </div>
     </>
   )

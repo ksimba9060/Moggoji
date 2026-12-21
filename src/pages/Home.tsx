@@ -3,7 +3,7 @@ import { Button, Card, CardTitle, Empty } from '../components/ui'
 import { Friend } from '../components/Friend'
 import { useAuth } from '../auth/AuthProvider'
 import { useWeekPrayers } from '../lib/prayers'
-import { beforeStart, currentWeek, weekShortLabel } from '../lib/week'
+import { useCurrentWeek, weekShortLabel } from '../lib/week'
 
 export default function Home() {
   const { profile } = useAuth()
@@ -38,7 +38,7 @@ export default function Home() {
 
 function PrayerCard() {
   const { profile } = useAuth()
-  const week = currentWeek()
+  const { week, beforeStart } = useCurrentWeek()
   const prayers = useWeekPrayers(week)
   const mine = prayers.data?.find((p) => p.member_id === profile?.id)
   const count = prayers.data?.length ?? 0
@@ -46,7 +46,7 @@ function PrayerCard() {
   return (
     <Card>
       <CardTitle accent="mustard" action={<span className="text-sm text-navy/45">{weekShortLabel(week)}</span>}>
-        {beforeStart() ? '첫 주 기도제목' : '이번 주 기도제목'}
+        {beforeStart ? '첫 주 기도제목' : '이번 주 기도제목'}
       </CardTitle>
 
       {prayers.isPending ? (
