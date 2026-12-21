@@ -13,7 +13,7 @@ export default function Prayers() {
   const requested = params.get('week')
   const { week: thisWeek } = useCurrentWeek()
   // 주소에 ?week= 가 없으면 항상 이번 주 → 주일 0시에 자동으로 다음 주로 넘어감
-  const week = isValidWeek(requested) && requested < thisWeek ? requested : thisWeek
+  const week = isValidWeek(requested) ? requested : thisWeek
   const { profile } = useAuth()
   const members = useMembers()
   const prayers = useWeekPrayers(week)
@@ -31,12 +31,12 @@ export default function Prayers() {
   return (
     <>
       <PageTitle>기도제목</PageTitle>
-      <WeekNav week={week} thisWeek={thisWeek} onChange={(w) => setParams(w === thisWeek ? {} : { week: w }, { replace: true })} />
+      <WeekNav week={week} onChange={(w) => setParams(w === thisWeek ? {} : { week: w }, { replace: true })} />
 
       <div className="flex flex-col gap-4">
         {prayers.isError && <Notice>{errorMessage(prayers.error)}</Notice>}
 
-        {!prayers.isPending && <MyPrayerEditor key={week + (mine?.updated_at ?? '')} week={week} mine={mine} canWrite />}
+        {!prayers.isPending && <MyPrayerEditor key={week + (mine?.updated_at ?? '')} week={week} thisWeek={thisWeek} mine={mine} />}
 
         <Card>
           <CardTitle accent="mustard">함께 기도해요</CardTitle>

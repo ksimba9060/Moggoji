@@ -98,14 +98,12 @@ function PrayerCard() {
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-navy/60">
-            {count > 0 && (
-              <>
-                목장 식구 <b className="text-navy">{count}명</b>이 올렸어요
-              </>
-            )}
-          </p>
+        <div className="mt-4 flex flex-col items-center gap-2">
+          {count > 0 && (
+            <p className="text-sm text-navy/60">
+              목장 식구 <b className="text-navy">{count}명</b>이 올렸어요
+            </p>
+          )}
           <Button to="/prayers" variant={mine ? 'soft' : 'primary'}>
             {mine ? '모두 보기' : '기도제목 쓰기'}
           </Button>

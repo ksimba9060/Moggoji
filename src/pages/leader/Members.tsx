@@ -264,7 +264,7 @@ function MemberRow({
           </div>
           {(member.phone || member.birthday) && (
             <p className="mt-0.5 text-xs text-navy/55">
-              {[member.phone, member.birthday && `생일 ${member.birthday.slice(5).replace('-', '/')}`].filter(Boolean).join(' · ')}
+              {[member.phone, member.birthday && `생년월일 ${member.birthday.replaceAll('-', '.')}`].filter(Boolean).join(' · ')}
             </p>
           )}
           {(member.job || member.hometown || member.faith) && (
@@ -386,7 +386,7 @@ function MemberActions({
         value={phone}
         onChange={(e) => { setPhone(formatPhoneInput(e.target.value)); setSaved(false) }}
       />
-      <Field label="생일" type="date" value={birthday} onChange={(e) => { setBirthday(e.target.value); setSaved(false) }} />
+      <Field label="생년월일" type="date" value={birthday} onChange={(e) => { setBirthday(e.target.value); setSaved(false) }} />
       {anyError && <Notice>{errorMessage(anyError)}</Notice>}
       <div className="flex items-center gap-2">
         <Button

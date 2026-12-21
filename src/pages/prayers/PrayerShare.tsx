@@ -89,7 +89,7 @@ export default function PrayerShare() {
   return (
     <>
       <PageTitle>기도제목 카드</PageTitle>
-      <WeekNav week={week} thisWeek={thisWeek} onChange={(w) => setParams(w === thisWeek ? {} : { week: w }, { replace: true })} />
+      <WeekNav week={week} onChange={(w) => setParams(w === thisWeek ? {} : { week: w }, { replace: true })} />
       <div className="flex flex-col gap-4">
         {(prayers.isError || members.isError) && <Notice>{errorMessage(prayers.error ?? members.error)}</Notice>}
         {error && <Notice>{error}</Notice>}

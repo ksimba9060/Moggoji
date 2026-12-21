@@ -12,7 +12,7 @@ const registerErrors: Record<RegisterError, string> = {
   bad_name: '이름을 1~20자로 입력해 주세요.',
   bad_pin: '같은 숫자나 연속된 숫자(예: 1111, 1234)는 비밀번호로 쓸 수 없어요.',
   bad_phone: '전화번호를 확인해 주세요. (예: 010-1234-5678)',
-  bad_birthday: '생일을 확인해 주세요.',
+  bad_birthday: '생년월일을 확인해 주세요.',
   bad_job: '직업(학생이면 전공)을 입력해 주세요. (50자 이내)',
   bad_hometown: '본가를 입력해 주세요. (50자 이내)',
   bad_faith: '신앙생활 이력을 입력해 주세요. (100자 이내)',
@@ -38,7 +38,7 @@ export default function Join() {
     if (!name.trim()) return setError('이름을 입력해 주세요.')
     if (!phone.trim()) return setError('전화번호를 입력해 주세요.')
     if (!isValidPhone(phone)) return setError(registerErrors.bad_phone)
-    if (!birthday) return setError('생일을 입력해 주세요.')
+    if (!birthday) return setError('생년월일을 입력해 주세요.')
     const extraError = profileExtraError(extra)
     if (extraError) return setError(extraError)
     if (!/^\d{4}$/.test(pin)) return setError('비밀번호 4자리를 정해 주세요.')
@@ -85,7 +85,7 @@ export default function Join() {
             onChange={(e) => setPhone(formatPhoneInput(e.target.value))}
           />
           <Field
-            label="생일"
+            label="생년월일"
             type="date"
             autoComplete="bday"
             value={birthday}

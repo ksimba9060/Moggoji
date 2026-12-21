@@ -7,6 +7,7 @@ export type Prayer = {
   member_id: string
   week_start: string
   content: string
+  created_at: string
   updated_at: string
 }
 
@@ -33,7 +34,7 @@ export function useWeekPrayers(week: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('prayer_requests')
-        .select('id, member_id, week_start, content, updated_at')
+        .select('id, member_id, week_start, content, created_at, updated_at')
         .eq('week_start', week)
       if (error) throw error
       return data as Prayer[]
@@ -49,7 +50,7 @@ export function useMyPrayers(memberId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('prayer_requests')
-        .select('id, member_id, week_start, content, updated_at')
+        .select('id, member_id, week_start, content, created_at, updated_at')
         .eq('member_id', memberId!)
         .order('week_start', { ascending: false })
       if (error) throw error
@@ -62,13 +63,13 @@ export function useMyPrayers(memberId: string | undefined) {
 export function useSavePrayer(memberId: string | undefined) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ week, content }: { week: string; content: string }) => {
+    mutationFn: async ({ id, week, content }: { id?: string; week: string; content: string }) => {
       if (!memberId) throw new Error('로그인이 필요해요.')
-      const { data, error } = await supabase
-        .from('prayer_requests')
-        .upsert({ member_id: memberId, week_start: week, content: content.trim() }, { onConflict: 'member_id,week_start' })
-        .select('id, member_id, week_start, content, updated_at')
-        .single()
+      const cols = 'id, member_id, week_start, content, created_at, updated_at'
+      const q = id
+        ? supabase.from('prayer_requests').update({ content: content.trim() }).eq('id', id).select(cols).single()
+        : supabase.from('prayer_requests').insert({ member_id: memberId, week_start: week, content: content.trim() }).select(cols).single()
+      const { data, error } = await q
       if (error) throw error
       return data as Prayer
     },
@@ -81,6 +82,11 @@ export function useSavePrayer(memberId: string | undefined) {
       return qc.invalidateQueries({ queryKey: ['prayers'] })
     },
   })
+}
+
+/** 처음 쓴 뒤 7일 안이면 고치거나 지울 수 있어요 (DB도 같은 규칙) */
+export function canEditPrayer(p: Prayer) {
+  return Date.now() - new Date(p.created_at).getTime() < 7 * 24 * 3600 * 1000
 }
 
 export function useDeletePrayer() {

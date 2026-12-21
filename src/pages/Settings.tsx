@@ -45,7 +45,7 @@ function MyInfoCard() {
     if (busy) return
     if (!phone.trim()) return setError('전화번호를 입력해 주세요.')
     if (!isValidPhone(phone)) return setError('전화번호를 확인해 주세요. (예: 010-1234-5678)')
-    if (!birthday) return setError('생일을 입력해 주세요.')
+    if (!birthday) return setError('생년월일을 입력해 주세요.')
     const extraError = profileExtraError(extra)
     if (extraError) return setError(extraError)
     setBusy(true)
@@ -80,7 +80,7 @@ function MyInfoCard() {
           }}
         />
         <Field
-          label="생일"
+          label="생년월일"
           type="date"
           autoComplete="bday"
           value={birthday}

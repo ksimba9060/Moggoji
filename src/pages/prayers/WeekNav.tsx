@@ -2,11 +2,11 @@ import { Icon } from '../../components/Icon'
 import { FIRST_WEEK, LAST_WEEK, addWeeks, weekLabel } from '../../lib/week'
 
 /** ‹ 2027년 1월 3일 주일 › */
-export function WeekNav({ week, thisWeek, onChange }: { week: string; thisWeek: string; onChange: (w: string) => void }) {
+export function WeekNav({ week, onChange }: { week: string; onChange: (w: string) => void }) {
   const prev = addWeeks(week, -1)
   const next = addWeeks(week, 1)
   const canPrev = prev >= FIRST_WEEK
-  const canNext = next <= LAST_WEEK && next <= thisWeek
+  const canNext = next <= LAST_WEEK
 
   return (
     <div className="mb-4 flex items-center gap-2 rounded-full bg-white p-1.5 shadow-soft">

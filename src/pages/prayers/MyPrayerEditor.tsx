@@ -1,18 +1,25 @@
 import { useState } from 'react'
 import { Button, Card, CardTitle, Notice, TextArea } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
-import { PRAYER_MAX, useDeletePrayer, useSavePrayer, type Prayer } from '../../lib/prayers'
+import { PRAYER_MAX, canEditPrayer, useDeletePrayer, useSavePrayer, type Prayer } from '../../lib/prayers'
 import { errorMessage } from '../../lib/supabase'
 
-/** 이번 주(또는 고른 주) 내 기도제목 — 보기 / 쓰기 / 수정 / 삭제 */
-export function MyPrayerEditor({ week, mine, canWrite }: { week: string; mine: Prayer | undefined; canWrite: boolean }) {
+/**
+ * 고른 주의 내 기도제목 — 보기 / 쓰기 / 수정 / 삭제
+ *  - 새로 쓰기: 이번 주에만 (다음 주는 미리 못 씀)
+ *  - 수정·삭제: 처음 쓴 뒤 7일 안에만
+ */
+export function MyPrayerEditor({ week, thisWeek, mine }: { week: string; thisWeek: string; mine: Prayer | undefined }) {
   const { profile } = useAuth()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const save = useSavePrayer(profile?.id)
   const remove = useDeletePrayer()
 
-  const showForm = canWrite && (!mine || editing)
+  const future = week > thisWeek
+  const canWrite = week === thisWeek && !mine
+  const canEdit = !!mine && canEditPrayer(mine)
+  const showForm = canWrite || (canEdit && editing)
 
   function startEdit() {
     setDraft(mine?.content ?? '')
@@ -21,10 +28,18 @@ export function MyPrayerEditor({ week, mine, canWrite }: { week: string; mine: P
 
   async function onSave() {
     if (!draft.trim()) return
-    await save.mutateAsync({ week, content: draft })
+    await save.mutateAsync({ id: mine?.id, week, content: draft })
     setEditing(false)
   }
 
+  if (future) {
+    return (
+      <Card className="border-2 border-mustard/50">
+        <CardTitle accent="mustard">내 기도제목</CardTitle>
+        <p className="text-sm text-navy/55">이 주가 되면 기도제목을 쓸 수 있어요.</p>
+      </Card>
+    )
+  }
   if (!mine && !canWrite) return null
 
   return (
@@ -61,7 +76,7 @@ export function MyPrayerEditor({ week, mine, canWrite }: { week: string; mine: P
         mine && (
           <div className="flex flex-col gap-3">
             <p className="whitespace-pre-wrap break-words leading-relaxed">{mine.content}</p>
-            {canWrite && (
+            {canEdit && (
               <div className="flex gap-2">
                 <Button variant="soft" onClick={startEdit}>
                   수정
