@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { Card, Empty, Notice, PageTitle } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 import { useAuth } from '../../auth/AuthProvider'
-import { STORAGE_LIMIT, usePhotos, useSignedUrls, useStorageUsage, type Photo } from '../../lib/photos'
-import { useEvents } from '../../lib/events'
-import { bytesKo, dateKo } from '../../lib/format'
+import { STORAGE_LIMIT, usePhotos, useStorageUsage, type Photo } from '../../lib/photos'
+import { useEvents, type EventRow } from '../../lib/events'
+import { bytesKo, dateRangeKo } from '../../lib/format'
 import { errorMessage } from '../../lib/supabase'
 import { PhotoGrid } from './PhotoGrid'
 import { PhotoViewer } from './PhotoViewer'
@@ -58,15 +57,17 @@ export default function Photos() {
                     </Empty>
                   </button>
                 ) : (
-                  <>
+                  <Card className="p-3">
                     <PhotoGrid photos={shown} onOpen={setOpen} onAdd={pick} />
                     {photos.data.length > limit && (
-                      <button type="button" onClick={() => setLimit(limit + PAGE)} className="mx-auto h-10 rounded-full px-4 text-sm text-navy/60 hover:bg-white">
-                        더 보기
-                      </button>
+                      <div className="mt-2 flex justify-center">
+                        <button type="button" onClick={() => setLimit(limit + PAGE)} className="h-10 rounded-full px-4 text-sm text-navy/60 hover:bg-cream">
+                          더 보기
+                        </button>
+                      </div>
                     )}
                     {open !== null && <PhotoViewer photos={shown} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
-                  </>
+                  </Card>
                 )}
               </>
             )}
@@ -81,27 +82,25 @@ export default function Photos() {
   )
 }
 
+/** 일정별: 일정 제목이 쭉 있고, 눌러서 펼치면 그 일정 사진과 + 칸 */
 function Albums({ photos }: { photos: Photo[] }) {
   const events = useEvents()
-  const albums = useMemo(() => {
-    const byEvent = new Map<string, Photo[]>()
-    for (const p of photos) {
-      if (!p.event_id) continue
-      byEvent.set(p.event_id, [...(byEvent.get(p.event_id) ?? []), p])
-    }
-    return (events.data ?? [])
-      .filter((e) => byEvent.has(e.id))
-      .map((e) => ({ event: e, photos: byEvent.get(e.id)! }))
-      .reverse()
-  }, [photos, events.data])
-  const covers = useSignedUrls(albums.map((a) => a.photos[0].thumb_path ?? a.photos[0].storage_path))
+  const [openId, setOpenId] = useState<string | null>(null)
+  const byEvent = useMemo(() => {
+    const m = new Map<string, Photo[]>()
+    for (const p of photos) if (p.event_id) m.set(p.event_id, [...(m.get(p.event_id) ?? []), p])
+    return m
+  }, [photos])
+  // 최근 일정이 위로
+  const list = useMemo(() => (events.data ?? []).slice().reverse(), [events.data])
   const noEvent = photos.filter((p) => !p.event_id).length
 
-  if (albums.length === 0) {
+  if (events.isPending) return <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
+  if (list.length === 0) {
     return (
       <Card>
-        <Empty color="blue" title="일정에 연결된 사진이 아직 없어요">
-          사진을 올릴 때 일정을 고르면 여기에 모여요.
+        <Empty color="blue" title="아직 일정이 없어요">
+          일정을 등록하면 여기에 일정별 앨범이 생겨요.
         </Empty>
       </Card>
     )
@@ -109,26 +108,52 @@ function Albums({ photos }: { photos: Photo[] }) {
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {albums.map(({ event, photos: ps }) => {
-          const cover = covers.data?.[ps[0].thumb_path ?? ps[0].storage_path]
-          return (
-            <li key={event.id}>
-              <Link to={`/events/${event.id}`} className="block overflow-hidden rounded-card bg-white shadow-soft">
-                <div className="aspect-square bg-navy/5">{cover && <img src={cover} alt="" className="size-full object-cover" loading="lazy" />}</div>
-                <div className="p-3">
-                  <p className="truncate font-display">{event.title}</p>
-                  <p className="text-xs text-navy/50">
-                    {dateKo(event.start_date)} · {ps.length}장
-                  </p>
-                </div>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+      <Card className="p-0">
+        <ul className="divide-y divide-navy/5">
+          {list.map((e) => (
+            <AlbumRow
+              key={e.id}
+              event={e}
+              photos={byEvent.get(e.id) ?? []}
+              open={openId === e.id}
+              onToggle={() => setOpenId(openId === e.id ? null : e.id)}
+            />
+          ))}
+        </ul>
+      </Card>
       {noEvent > 0 && <p className="text-center text-xs text-navy/45">일정에 연결되지 않은 사진 {noEvent}장은 [전체]에서 볼 수 있어요.</p>}
     </>
+  )
+}
+
+function AlbumRow({ event, photos, open, onToggle }: { event: EventRow; photos: Photo[]; open: boolean; onToggle: () => void }) {
+  const [viewing, setViewing] = useState<number | null>(null)
+  return (
+    <li>
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 px-5 py-4 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-2">
+            <span className="truncate font-display text-[17px]">{event.title}</span>
+            <span className="shrink-0 text-xs text-navy/40">사진 {photos.length}장</span>
+          </span>
+          <span className="block text-xs text-navy/45">{dateRangeKo(event.start_date, event.end_date, true)}</span>
+        </span>
+        <Icon name="chevron" className={`size-5 shrink-0 text-navy/40 transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && (
+        <div className="px-3 pb-4">
+          <PhotoUploader fixedEventId={event.id}>
+            {({ open: pick, panel }) => (
+              <div className="flex flex-col gap-3">
+                {panel}
+                <PhotoGrid photos={photos} onOpen={setViewing} onAdd={pick} cols={4} />
+              </div>
+            )}
+          </PhotoUploader>
+          {viewing !== null && <PhotoViewer photos={photos} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />}
+        </div>
+      )}
+    </li>
   )
 }
 
