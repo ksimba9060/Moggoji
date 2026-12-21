@@ -15,6 +15,7 @@ export type IconName =
   | 'pin'
   | 'note'
   | 'lock'
+  | 'table'
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -86,6 +87,12 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   note: <path d="M5 6h14M5 11h14M5 16h9" />,
+  table: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <path d="M3 9.5h18M3 14.5h18M9 4.5v15" />
+    </>
+  ),
   lock: (
     <>
       <rect x="5" y="10.5" width="14" height="10" rx="2.5" />

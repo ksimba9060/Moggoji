@@ -279,7 +279,7 @@ export type Database = {
       }
       sarangbang_terms: {
         Row: {
-          end_date: string
+          end_date: string | null
           id: string
           is_current: boolean
           name: string
@@ -287,14 +287,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          end_date: string
+          end_date?: string | null
           id?: string
           is_current?: boolean
           name: string
           start_date: string
         }
         Update: {
-          end_date?: string
+          end_date?: string | null
           id?: string
           is_current?: boolean
           name?: string
@@ -430,6 +430,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin_delete_round: { Args: { p_term: string }; Returns: undefined }
       admin_get_join_code: { Args: Record<PropertyKey, never>; Returns: string }
       admin_list_members: {
         Args: Record<PropertyKey, never>
@@ -453,6 +454,10 @@ export type Database = {
       admin_reset_pin: {
         Args: { p_member_id: string; p_pin: string }
         Returns: undefined
+      }
+      admin_save_round: {
+        Args: { p_rooms: Json; p_start: string; p_term: string }
+        Returns: string
       }
       admin_set_active: {
         Args: { p_active: boolean; p_member_id: string }

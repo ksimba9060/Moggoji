@@ -156,7 +156,7 @@ function MyRoomCard() {
       {terms.isPending || (current && rooms.isPending) ? null : !current ? (
         <Empty color="green" title="아직 편성 전이에요" />
       ) : !mine ? (
-        <p className="text-sm text-navy/60">{current.name} 편성에서 아직 사랑방이 정해지지 않았어요.</p>
+        <p className="text-sm text-navy/60">이번 편성에서 아직 사랑방이 정해지지 않았어요.</p>
       ) : (
         <Link to="/sarangbang" className="block rounded-2xl bg-green/10 p-4">
           <p className="font-display text-xl">{mine.name}</p>

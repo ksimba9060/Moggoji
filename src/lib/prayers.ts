@@ -9,7 +9,7 @@ export type Prayer = {
   updated_at: string
 }
 
-export type MemberLite = { id: string; display_name: string; active: boolean; role: string; leader_title: string | null }
+export type MemberLite = { id: string; display_name: string; active: boolean; role: string; leader_title: string | null; birthday: string | null }
 
 /** 목원 이름 목록 (이름 표시·미작성자 계산용) */
 export function useMembers() {
@@ -17,7 +17,7 @@ export function useMembers() {
     queryKey: ['members-lite'],
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from('members').select('id, display_name, active, role, leader_title').order('display_name')
+      const { data, error } = await supabase.from('members').select('id, display_name, active, role, leader_title, birthday').order('display_name')
       if (error) throw error
       return data as MemberLite[]
     },
