@@ -83,7 +83,6 @@ export default function Join() {
             autoComplete="tel"
             value={phone}
             onChange={(e) => setPhone(formatPhoneInput(e.target.value))}
-            hint="리더만 볼 수 있어요."
           />
           <Field
             label="생일"

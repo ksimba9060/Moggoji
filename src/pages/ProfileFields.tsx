@@ -15,7 +15,6 @@ export function ProfileExtraFields({ value, onChange }: { value: ProfileExtra; o
         value={value.faith}
         onChange={set('faith')}
         maxLength={100}
-        hint="직업·본가·신앙생활 이력은 리더만 볼 수 있어요."
       />
     </>
   )

@@ -113,7 +113,7 @@ export function Empty({ color = 'coral', title, children }: { color?: FriendColo
   )
 }
 
-type FieldProps = React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }
+type FieldProps = React.InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode }
 
 /** 라벨이 붙은 입력칸 */
 export function Field({ label, hint, className = '', ...input }: FieldProps) {

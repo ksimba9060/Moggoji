@@ -78,7 +78,6 @@ function MyInfoCard() {
             setPhone(formatPhoneInput(e.target.value))
             setSaved(false)
           }}
-          hint="리더만 볼 수 있어요."
         />
         <Field
           label="생일"
@@ -100,10 +99,12 @@ function MyInfoCard() {
           }}
         />
         {error && <Notice>{error}</Notice>}
-        {saved && <Notice tone="success">저장했어요.</Notice>}
-        <Button type="submit" className="self-start" disabled={busy}>
-          {busy ? '저장 중…' : '저장'}
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button type="submit" disabled={busy}>
+            {busy ? '저장 중…' : '저장'}
+          </Button>
+          {saved && <span className="text-xs text-navy/40">저장했어요.</span>}
+        </div>
       </form>
     </Card>
   )
