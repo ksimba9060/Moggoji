@@ -31,7 +31,9 @@ export default function Join() {
     e.preventDefault()
     if (busy) return
     if (!name.trim()) return setError('이름을 입력해 주세요.')
+    if (!phone.trim()) return setError('전화번호를 입력해 주세요.')
     if (!isValidPhone(phone)) return setError(registerErrors.bad_phone)
+    if (!birthday) return setError('생일을 입력해 주세요.')
     if (!/^\d{4}$/.test(pin)) return setError('PIN 4자리를 정해 주세요.')
     if (isWeakPin(pin)) return setError(registerErrors.bad_pin)
     if (pin !== pin2) return setError('PIN 확인이 서로 달라요.')

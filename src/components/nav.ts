@@ -20,7 +20,7 @@ export const memberMenu: NavItem[] = [
   { to: '/sarangbang', label: '사랑방', icon: 'people' },
 ]
 
-/** 리더 메뉴 — 2단계에서 리더로 로그인한 경우에만 보이도록 바뀝니다. */
+/** 리더 메뉴 — 리더에게만 보입니다. */
 export const leaderMenu: NavItem[] = [
   { to: '/leader/visits', label: '심방 일지', icon: 'notebook' },
   { to: '/leader/events', label: '일정 관리', icon: 'calendar' },

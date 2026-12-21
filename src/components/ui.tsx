@@ -134,3 +134,23 @@ export function Badge({ tone = 'gray', children }: { tone?: 'gray' | 'navy' | 'c
   }[tone]
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${look}`}>{children}</span>
 }
+
+type TextAreaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: ReactNode }
+
+/** 여러 줄 입력칸 */
+export function TextArea({ label, hint, className = '', ...rest }: TextAreaProps) {
+  const box = (
+    <textarea
+      {...rest}
+      className={`min-h-28 w-full resize-y rounded-2xl border border-navy/10 bg-cream/40 px-4 py-3 text-base leading-relaxed outline-none transition placeholder:text-navy/30 focus:border-navy/40 focus:bg-white ${className}`}
+    />
+  )
+  if (!label) return box
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold">{label}</span>
+      {box}
+      {hint && <span className="text-xs text-navy/50">{hint}</span>}
+    </label>
+  )
+}

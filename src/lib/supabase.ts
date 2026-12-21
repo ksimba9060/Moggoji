@@ -16,26 +16,6 @@ export const supabase = createClient<Database>(url ?? 'http://localhost', anonKe
   },
 })
 
-export type ConnectionResult =
-  | { ok: true; ms: number }
-  | { ok: false; reason: 'not-configured' | 'bad-key' | 'unreachable'; detail?: string }
-
-/** Supabase에 실제로 닿는지, 키가 맞는지 확인합니다. (설정 화면) */
-export async function checkSupabaseConnection(): Promise<ConnectionResult> {
-  if (!url || !anonKey) return { ok: false, reason: 'not-configured' }
-  const started = performance.now()
-  try {
-    const res = await fetch(`${url.replace(/\/$/, '')}/auth/v1/health`, {
-      headers: { apikey: anonKey },
-    })
-    if (res.status === 401 || res.status === 403) return { ok: false, reason: 'bad-key' }
-    if (!res.ok) return { ok: false, reason: 'unreachable', detail: `HTTP ${res.status}` }
-    return { ok: true, ms: Math.round(performance.now() - started) }
-  } catch (e) {
-    return { ok: false, reason: 'unreachable', detail: e instanceof Error ? e.message : String(e) }
-  }
-}
-
 /** DB 함수(raise exception)에서 온 한글 메시지를 그대로 보여 주고, 그 밖의 오류는 일반 문구로 */
 export function errorMessage(e: unknown, fallback = '잠시 후 다시 시도해 주세요.'): string {
   if (e && typeof e === 'object' && 'message' in e) {

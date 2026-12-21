@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { ConnectionStatus } from '../components/ConnectionStatus'
 import { Badge, Button, Card, CardTitle, Field, Notice, PageTitle } from '../components/ui'
 import { useAuth } from '../auth/AuthProvider'
 import { roleLabel } from '../lib/format'
@@ -27,11 +26,6 @@ export default function Settings() {
           </div>
         </Card>
         {profile && <MyInfoCard key={profile.id + (profile.phone ?? '') + (profile.birthday ?? '')} />}
-        <Card>
-          <CardTitle accent="green">앱 정보</CardTitle>
-          <ConnectionStatus />
-          <p className="mt-3 text-xs text-navy/45">버전 {__APP_VERSION__}</p>
-        </Card>
       </div>
     </>
   )
@@ -48,12 +42,14 @@ function MyInfoCard() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (busy) return
+    if (!phone.trim()) return setError('전화번호를 입력해 주세요.')
     if (!isValidPhone(phone)) return setError('전화번호를 확인해 주세요. (예: 010-1234-5678)')
+    if (!birthday) return setError('생일을 입력해 주세요.')
     setBusy(true)
     setError(null)
     const { error: rpcError } = await supabase.rpc('update_my_info', {
       p_phone: phone,
-      p_birthday: (birthday || null) as unknown as string,
+      p_birthday: birthday,
     })
     setBusy(false)
     if (rpcError) return setError(errorMessage(rpcError))

@@ -41,11 +41,9 @@ export default function Members() {
   })
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin_members'] })
-  const activeCount = members.data?.filter((m) => m.active).length ?? 0
-
   return (
     <>
-      <PageTitle sub={members.data ? `활동 중 ${activeCount}명` : '리더 전용 화면'}>목원 관리</PageTitle>
+      <PageTitle>목원 관리</PageTitle>
       <div className="flex flex-col gap-4">
         {issued && <IssuedPin issued={issued} onClose={() => setIssued(null)} />}
 
@@ -55,9 +53,7 @@ export default function Members() {
           {members.isPending && <p className="p-4 text-sm text-navy/50">불러오는 중…</p>}
           {members.isError && <div className="p-3"><Notice>{errorMessage(members.error)}</Notice></div>}
           {members.data?.length === 0 && <Empty color="green" title="아직 등록된 목원이 없어요" />}
-          {members.data && members.data.length > 0 && (
-            <p className="px-3 pt-2 pb-1 text-xs text-navy/50">목원은 로그인 화면의 [처음이에요]에서 직접 등록해요. 눌러서 역할 변경·PIN 초기화·비활성화를 할 수 있어요.</p>
-          )}
+
           <ul className="divide-y divide-navy/5">
             {members.data?.map((m) => (
               <MemberRow
@@ -252,8 +248,7 @@ function MemberRow({
             {member.role === 'leader' && <Badge tone="navy">{roleLabel({ role: 'leader', leader_title: member.leader_title as '목자' | '사랑장' | null })}</Badge>}
             {!member.active && <Badge>비활성</Badge>}
             {member.active && member.locked_until && <Badge tone="coral">잠김</Badge>}
-            {member.active && !member.has_logged_in && <Badge tone="mustard">첫 로그인 전</Badge>}
-            {member.active && member.has_logged_in && member.must_change_pin && <Badge tone="mustard">PIN 변경 전</Badge>}
+            {member.active && member.must_change_pin && <Badge tone="mustard">임시 PIN</Badge>}
           </div>
           {(member.phone || member.birthday) && (
             <p className="mt-0.5 text-xs text-navy/55">

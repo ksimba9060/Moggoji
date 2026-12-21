@@ -1,14 +1,14 @@
 import { Card, Empty, PageTitle, type Accent } from '../components/ui'
 
-type Props = { title: string; accent?: Accent; stage: number; desc?: string; leader?: boolean }
+type Props = { title: string; accent?: Accent; desc?: string }
 
-/** 아직 만들지 않은 화면 자리 — 각 단계에서 실제 화면으로 바뀝니다. */
-export default function Placeholder({ title, accent = 'coral', stage, desc, leader }: Props) {
+/** 아직 열리지 않은 화면 */
+export default function Placeholder({ title, accent = 'coral', desc }: Props) {
   return (
     <>
-      <PageTitle sub={leader ? '리더 전용 화면' : undefined}>{title}</PageTitle>
+      <PageTitle>{title}</PageTitle>
       <Card>
-        <Empty color={accent} title={`${stage}단계에서 만들어요`}>
+        <Empty color={accent} title="곧 열려요">
           {desc}
         </Empty>
       </Card>

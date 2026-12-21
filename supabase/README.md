@@ -8,6 +8,7 @@
 | `functions/pin-login/` | 이름 + PIN → 세션 발급 Edge Function |
 | `migrations/20261221101000_self_register.sql` | 목원 직접 등록(가입 코드), 가입 코드 관리 |
 | `migrations/20261221102000_phone_birthday.sql` | 등록 시 전화번호·생일, 내 정보 수정 (전화번호는 본인·리더만) |
+| `migrations/20261221103000_require_phone_birthday.sql` | 등록·내 정보에서 전화번호·생일 필수 |
 
 ## 보안 구조
 

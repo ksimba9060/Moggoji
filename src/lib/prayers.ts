@@ -1,0 +1,85 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from './supabase'
+
+export type Prayer = {
+  id: string
+  member_id: string
+  week_start: string
+  content: string
+  updated_at: string
+}
+
+export type MemberLite = { id: string; display_name: string; active: boolean; role: string }
+
+/** 목원 이름 목록 (이름 표시·미작성자 계산용) */
+export function useMembers() {
+  return useQuery({
+    queryKey: ['members-lite'],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('members').select('id, display_name, active, role').order('display_name')
+      if (error) throw error
+      return data as MemberLite[]
+    },
+  })
+}
+
+/** 한 주의 기도제목 전체 */
+export function useWeekPrayers(week: string) {
+  return useQuery({
+    queryKey: ['prayers', 'week', week],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('prayer_requests')
+        .select('id, member_id, week_start, content, updated_at')
+        .eq('week_start', week)
+      if (error) throw error
+      return data as Prayer[]
+    },
+  })
+}
+
+/** 내 기도제목 전체 (최신 주부터) */
+export function useMyPrayers(memberId: string | undefined) {
+  return useQuery({
+    queryKey: ['prayers', 'mine', memberId],
+    enabled: !!memberId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('prayer_requests')
+        .select('id, member_id, week_start, content, updated_at')
+        .eq('member_id', memberId!)
+        .order('week_start', { ascending: false })
+      if (error) throw error
+      return data as Prayer[]
+    },
+  })
+}
+
+/** 내 기도제목 저장 (같은 주에 다시 쓰면 수정) */
+export function useSavePrayer(memberId: string | undefined) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ week, content }: { week: string; content: string }) => {
+      if (!memberId) throw new Error('로그인이 필요해요.')
+      const { error } = await supabase
+        .from('prayer_requests')
+        .upsert({ member_id: memberId, week_start: week, content: content.trim() }, { onConflict: 'member_id,week_start' })
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prayers'] }),
+  })
+}
+
+export function useDeletePrayer() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('prayer_requests').delete().eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prayers'] }),
+  })
+}
+
+export const PRAYER_MAX = 1000
