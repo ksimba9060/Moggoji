@@ -1,8 +1,8 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Button, Card, CardTitle, Field, Notice } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 import type { MemberLite } from '../../lib/prayers'
-import { useSaveRound, type Sarangbang, type Term } from '../../lib/sarangbang'
+import { byAge, useSaveRound, type Sarangbang, type Term } from '../../lib/sarangbang'
 import { errorMessage } from '../../lib/supabase'
 import { useToday } from '../../lib/week'
 
@@ -12,8 +12,8 @@ const emptyRoom = (): RoomDraft => ({ leader: '', members: ['', '', ''] })
 
 /**
  * 사랑방 편성 한 번(차수) 입력.
- * 시작 날짜는 맨 위에 한 번, 그 아래로 [사랑장 + 사랑원] 세트가 기본 두 개.
- * 이름은 직접 쓰고(목원 이름 자동 완성), 저장할 때 목원과 맞춰 봐요.
+ * 시작 날짜 → 아직 안 정한 목원 명단 → [사랑장 + 사랑원] 세트(기본 두 개).
+ * 칸마다 드롭다운(나이순)으로 고르고, 고른 사람은 명단과 다른 칸 목록에서 빠져요.
  */
 export function RoundForm({
   members,
@@ -30,53 +30,45 @@ export function RoundForm({
   onCancel: () => void
 }) {
   const today = useToday()
-  const listId = useId()
-  const nameOf = (id: string | null) => members.find((m) => m.id === id)?.display_name ?? ''
   const [start, setStart] = useState(term?.start_date ?? today)
   const [drafts, setDrafts] = useState<RoomDraft[]>(() =>
     rooms && rooms.length > 0
       ? rooms.map((r) => {
-          const names = r.memberIds.filter((id) => id !== r.leader_id).map(nameOf)
-          while (names.length < 3) names.push('')
-          return { leader: nameOf(r.leader_id), members: names }
+          const ids = r.memberIds.filter((id) => id !== r.leader_id)
+          while (ids.length < 3) ids.push('')
+          return { leader: r.leader_id ?? '', members: ids }
         })
       : [emptyRoom(), emptyRoom()],
   )
   const [error, setError] = useState<string | null>(null)
   const save = useSaveRound()
-  const active = members.filter((m) => m.active)
+
+  const active = useMemo(() => members.filter((m) => m.active).sort(byAge), [members])
+  // 사랑원 후보: 목자·사랑장(리더)을 뺀 목원
+  const flock = useMemo(() => active.filter((m) => m.role !== 'leader'), [active])
+  const chosen = new Set(drafts.flatMap((d) => [d.leader, ...d.members]).filter(Boolean))
+  const pool = flock.filter((m) => !chosen.has(m.id))
 
   function update(i: number, next: RoomDraft) {
     setDrafts(drafts.map((d, j) => (j === i ? next : d)))
     setError(null)
   }
 
+  /** 이 칸에서 고를 수 있는 사람: 다른 칸에서 안 고른 사람 + 지금 이 칸 값 */
+  const optionsFor = (list: MemberLite[], current: string) => list.filter((m) => m.id === current || !chosen.has(m.id))
+
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (!start) return setError('시작 날짜를 골라 주세요.')
-    const byName = new Map(active.map((m) => [m.display_name, m.id]))
-    const unknown: string[] = []
-    const lookup = (name: string) => {
-      const id = byName.get(name.trim())
-      if (!id) unknown.push(name.trim())
-      return id ?? ''
-    }
-    const filled = drafts.filter((d) => d.leader.trim() || d.members.some((m) => m.trim()))
-    if (filled.length === 0) return setError('사랑방을 하나 이상 입력해 주세요.')
-    for (const d of filled) {
-      if (!d.leader.trim()) return setError('사랑장 이름을 모두 입력해 주세요.')
-      if (!d.members.some((m) => m.trim())) return setError(`${d.leader.trim()} 사랑방에 사랑원을 한 명 이상 입력해 주세요.`)
-    }
-    const input = filled.map((d) => ({
-      leaderId: lookup(d.leader),
-      memberIds: d.members.filter((m) => m.trim()).map(lookup),
-    }))
-    if (unknown.length > 0) return setError(`등록된 목원 중에 없는 이름이에요: ${[...new Set(unknown)].join(', ')}`)
-    const all = input.flatMap((r) => [r.leaderId, ...r.memberIds])
-    const dup = all.find((id, i) => all.indexOf(id) !== i)
-    if (dup) return setError(`${nameOf(dup)}님이 두 번 들어갔어요.`)
+    const filled = drafts.filter((d) => d.leader || d.members.some(Boolean))
+    if (filled.length === 0) return setError('사랑방을 하나 이상 만들어 주세요.')
+    if (filled.some((d) => !d.leader)) return setError('사랑장을 모두 골라 주세요.')
+    if (filled.some((d) => !d.members.some(Boolean))) return setError('사랑방마다 사랑원을 한 명 이상 골라 주세요.')
     setError(null)
-    save.mutate({ termId: term?.id, start, rooms: input }, { onSuccess: onDone })
+    save.mutate(
+      { termId: term?.id, start, rooms: filled.map((d) => ({ leaderId: d.leader, memberIds: d.members.filter(Boolean) })) },
+      { onSuccess: onDone },
+    )
   }
 
   return (
@@ -85,11 +77,22 @@ export function RoundForm({
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
         <Field label="시작 날짜" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
 
-        <datalist id={listId}>
-          {active.map((m) => (
-            <option key={m.id} value={m.display_name} />
-          ))}
-        </datalist>
+        <div>
+          <p className="mb-1.5 text-sm font-semibold">
+            아직 안 정한 목원 <span className="font-normal text-navy/45">{pool.length}명</span>
+          </p>
+          {pool.length === 0 ? (
+            <p className="text-sm text-navy/45">모든 목원을 배정했어요.</p>
+          ) : (
+            <ul className="flex flex-wrap gap-1.5">
+              {pool.map((m) => (
+                <li key={m.id} className="rounded-full bg-cream px-3 py-1 text-sm">
+                  {m.display_name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {drafts.map((d, i) => (
           <div key={i} className="flex flex-col gap-2 rounded-2xl bg-cream/60 p-3">
@@ -105,13 +108,13 @@ export function RoundForm({
                 </button>
               )}
             </div>
-            <NameInput label="사랑장" list={listId} value={d.leader} onChange={(v) => update(i, { ...d, leader: v })} strong />
+            <PersonSelect label="사랑장" strong value={d.leader} options={optionsFor(active, d.leader)} onChange={(v) => update(i, { ...d, leader: v })} />
             {d.members.map((m, k) => (
-              <NameInput
+              <PersonSelect
                 key={k}
                 label={`사랑원 ${k + 1}`}
-                list={listId}
                 value={m}
+                options={optionsFor(flock, m)}
                 onChange={(v) => update(i, { ...d, members: d.members.map((x, y) => (y === k ? v : x)) })}
               />
             ))}
@@ -143,20 +146,35 @@ export function RoundForm({
   )
 }
 
-/** 한 줄짜리 이름 칸 (라벨은 왼쪽) */
-function NameInput({ label, list, value, onChange, strong }: { label: string; list: string; value: string; onChange: (v: string) => void; strong?: boolean }) {
+/** 한 줄짜리 목원 고르기 (라벨은 왼쪽, 목록은 나이순) */
+function PersonSelect({
+  label,
+  value,
+  options,
+  onChange,
+  strong,
+}: {
+  label: string
+  value: string
+  options: MemberLite[]
+  onChange: (v: string) => void
+  strong?: boolean
+}) {
   return (
     <label className="flex items-center gap-2">
       <span className={`w-16 shrink-0 text-sm ${strong ? 'font-semibold' : 'text-navy/60'}`}>{label}</span>
-      <input
-        list={list}
+      <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="이름"
-        maxLength={20}
-        autoComplete="off"
-        className="h-10 min-w-0 flex-1 rounded-xl border border-navy/10 bg-white px-3 text-base outline-none focus:border-navy/40"
-      />
+        className={`h-10 min-w-0 flex-1 rounded-xl border border-navy/10 bg-white px-3 text-base outline-none focus:border-navy/40 ${value ? '' : 'text-navy/35'}`}
+      >
+        <option value="">선택</option>
+        {options.map((m) => (
+          <option key={m.id} value={m.id} className="text-navy">
+            {m.display_name}
+          </option>
+        ))}
+      </select>
     </label>
   )
 }
