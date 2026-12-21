@@ -102,13 +102,13 @@ export function PhotoViewer({ photos, index, onIndex, onClose }: { photos: Photo
               value={caption}
               onChange={(e) => setCaption(e.target.value.slice(0, 500))}
               placeholder="사진 설명 (선택)"
-              className="h-11 rounded-xl border border-navy/10 bg-cream/40 px-3 outline-none focus:border-navy/40"
+              className="h-11 rounded-xl border border-navy/10 bg-white px-3 outline-none focus:border-navy/40"
               autoFocus
             />
             <select
               value={eventId}
               onChange={(e) => setEventId(e.target.value)}
-              className="h-11 rounded-xl border border-navy/10 bg-cream/40 px-3 outline-none"
+              className="h-11 rounded-xl border border-navy/10 bg-white px-3 outline-none"
             >
               <option value="">연결된 일정 없음</option>
               {events.data?.slice().reverse().map((ev) => (

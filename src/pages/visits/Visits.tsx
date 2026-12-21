@@ -100,7 +100,7 @@ export default function Visits() {
             <select
               value={memberFilter}
               onChange={(e) => setMember(e.target.value)}
-              className="h-11 min-w-0 flex-1 rounded-full border border-navy/10 bg-cream/40 px-4 outline-none"
+              className="h-11 min-w-0 flex-1 rounded-full border border-navy/10 bg-white px-4 outline-none"
               aria-label="목원 고르기"
             >
               <option value="">모든 목원</option>
@@ -113,7 +113,7 @@ export default function Visits() {
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value as Period)}
-              className="h-11 rounded-full border border-navy/10 bg-cream/40 px-4 outline-none"
+              className="h-11 rounded-full border border-navy/10 bg-white px-4 outline-none"
               aria-label="기간"
             >
               <option value="all">전체 기간</option>

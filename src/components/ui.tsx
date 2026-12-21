@@ -125,7 +125,7 @@ export function Field({ label, hint, className = '', ...input }: FieldProps) {
       <span className="text-sm font-semibold">{label}</span>
       <input
         {...input}
-        className={`h-12 rounded-2xl border border-navy/10 bg-cream/40 px-4 text-base outline-none transition placeholder:text-navy/30 focus:border-navy/40 focus:bg-white disabled:opacity-50 ${className}`}
+        className={`h-12 rounded-2xl border border-navy/10 bg-white px-4 text-base outline-none transition placeholder:text-navy/30 focus:border-navy/40 focus:bg-white disabled:opacity-50 ${className}`}
       />
       {hint && <span className="text-xs text-navy/50">{hint}</span>}
     </label>
@@ -183,7 +183,7 @@ export function TextArea({ label, hint, className = '', ...rest }: TextAreaProps
   const box = (
     <textarea
       {...rest}
-      className={`min-h-28 w-full resize-y rounded-2xl border border-navy/10 bg-cream/40 px-4 py-3 text-base leading-relaxed outline-none transition placeholder:text-navy/30 focus:border-navy/40 focus:bg-white ${className}`}
+      className={`min-h-28 w-full resize-y rounded-2xl border border-navy/10 bg-white px-4 py-3 text-base leading-relaxed outline-none transition placeholder:text-navy/30 focus:border-navy/40 focus:bg-white ${className}`}
     />
   )
   if (!label) return box

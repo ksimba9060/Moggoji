@@ -220,7 +220,7 @@ function RoleSelect({ value, onChange }: { value: RoleChoice; onChange: (v: Role
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-semibold">역할</span>
       <select
-        className="h-12 rounded-2xl border border-navy/10 bg-cream/40 px-4 text-base outline-none focus:border-navy/40"
+        className="h-12 rounded-2xl border border-navy/10 bg-white px-4 text-base outline-none focus:border-navy/40"
         value={value}
         onChange={(e) => onChange(e.target.value as RoleChoice)}
       >

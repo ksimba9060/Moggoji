@@ -84,12 +84,12 @@ function PrayerCard() {
         {prayers.isPending ? (
           <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
         ) : mine ? (
-          <Link to="/prayers" className="block rounded-2xl bg-cream/60 p-4">
+          <Link to="/prayers" className="block">
             <p className="mb-1 text-xs font-semibold text-navy/50">내 기도제목</p>
             <p className="line-clamp-3 whitespace-pre-wrap break-words leading-relaxed">{mine.content}</p>
           </Link>
         ) : (
-          <div className="flex items-center gap-4 rounded-2xl bg-cream/60 p-4">
+          <div className="flex items-center gap-4">
             <Friend color="mustard" className="size-12 shrink-0" />
             <div className="flex-1">
               <p className="font-display">아직 기도제목을 안 올렸어요</p>
@@ -100,12 +100,10 @@ function PrayerCard() {
 
         <div className="mt-4 flex items-center justify-between gap-3">
           <p className="text-sm text-navy/60">
-            {count > 0 ? (
+            {count > 0 && (
               <>
                 목장 식구 <b className="text-navy">{count}명</b>이 올렸어요
               </>
-            ) : (
-              '아직 아무도 안 올렸어요'
             )}
           </p>
           <Button to="/prayers" variant={mine ? 'soft' : 'primary'}>

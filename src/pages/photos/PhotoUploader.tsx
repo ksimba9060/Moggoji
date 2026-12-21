@@ -72,7 +72,7 @@ export function PhotoUploader({ fixedEventId, children }: { fixedEventId?: strin
               value={eventId}
               onChange={(e) => setEventId(e.target.value)}
               disabled={!!progress}
-              className="h-12 rounded-2xl border border-navy/10 bg-cream/40 px-4 text-base outline-none focus:border-navy/40"
+              className="h-12 rounded-2xl border border-navy/10 bg-white px-4 text-base outline-none focus:border-navy/40"
             >
               <option value="">일정 없음</option>
               {events.data?.slice().reverse().map((ev) => (
