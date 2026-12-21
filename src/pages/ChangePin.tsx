@@ -28,7 +28,7 @@ export default function ChangePin() {
             submitClassName="mt-2 w-full"
             onDone={async () => {
               await refreshProfile()
-              setTimeout(() => navigate('/', { replace: true }), 900)
+              setTimeout(() => (forced ? navigate('/', { replace: true }) : (window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/settings')), 900)
             }}
             extra={
               forced ? (

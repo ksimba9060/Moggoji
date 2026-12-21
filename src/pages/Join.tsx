@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Logo } from '../components/Logo'
 import { Button, Field, Notice, PinField } from '../components/ui'
+import { ProfileExtraFields, profileExtraError, type ProfileExtra } from './ProfileFields'
 import { formatPhoneInput, isValidPhone, isWeakPin, pinRegister, type RegisterError } from '../lib/auth'
 
 const registerErrors: Record<RegisterError, string> = {
@@ -12,15 +13,19 @@ const registerErrors: Record<RegisterError, string> = {
   bad_pin: '같은 숫자나 연속된 숫자(예: 1111, 1234)는 비밀번호로 쓸 수 없어요.',
   bad_phone: '전화번호를 확인해 주세요. (예: 010-1234-5678)',
   bad_birthday: '생일을 확인해 주세요.',
+  bad_job: '직업(학생이면 전공)을 입력해 주세요. (50자 이내)',
+  bad_hometown: '본가를 입력해 주세요. (50자 이내)',
+  bad_faith: '신앙생활 이력을 입력해 주세요. (100자 이내)',
   server: '지금은 등록할 수 없어요. 잠시 후 다시 해 주세요.',
 }
 
-/** 처음 온 목원 등록 — 이름·전화번호·생일·비밀번호·가입 코드 */
+/** 처음 온 목원 등록 — 이름·전화번호·생일·직업·본가·신앙생활 이력·비밀번호·가입 코드 */
 export default function Join() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [birthday, setBirthday] = useState('')
+  const [extra, setExtra] = useState<ProfileExtra>({ job: '', hometown: '', faith: '' })
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
   const [code, setCode] = useState('')
@@ -34,6 +39,8 @@ export default function Join() {
     if (!phone.trim()) return setError('전화번호를 입력해 주세요.')
     if (!isValidPhone(phone)) return setError(registerErrors.bad_phone)
     if (!birthday) return setError('생일을 입력해 주세요.')
+    const extraError = profileExtraError(extra)
+    if (extraError) return setError(extraError)
     if (!/^\d{4}$/.test(pin)) return setError('비밀번호 4자리를 정해 주세요.')
     if (isWeakPin(pin)) return setError(registerErrors.bad_pin)
     if (pin !== pin2) return setError('비밀번호 확인이 서로 달라요.')
@@ -41,7 +48,7 @@ export default function Join() {
 
     setBusy(true)
     setError(null)
-    const result = await pinRegister({ name, pin, code, phone, birthday })
+    const result = await pinRegister({ name, pin, code, phone, birthday, ...extra })
     setBusy(false)
 
     if (result.ok) {
@@ -88,6 +95,7 @@ export default function Join() {
             onChange={(e) => setBirthday(e.target.value)}
             hint="목장 식구들이 생일을 축하할 수 있게 보여요."
           />
+          <ProfileExtraFields value={extra} onChange={setExtra} />
           <PinField
             label="비밀번호 4자리 정하기"
             placeholder="••••"

@@ -2,7 +2,7 @@
 // pin-login — 이름 + PIN 4자리로 등록/로그인하고 Supabase 세션을 발급합니다.
 //
 // mode: 'login'    → DB 함수 pin_login_verify 로 PIN 확인 (bcrypt, 5회 실패마다 잠금)
-// mode: 'register' → DB 함수 pin_register 로 가입 코드 확인 후 새 목원 등록 (전화번호·생일 포함)
+// mode: 'register' → DB 함수 pin_register 로 가입 코드 확인 후 새 목원 등록 (전화번호·생일·직업·본가·신앙생활 이력 포함)
 //
 // 1. 위 확인
 // 2. 첫 로그인이면 이 목원의 Supabase Auth 계정을 만듭니다
@@ -70,7 +70,7 @@ function randomPassword(): string {
 
 type RegisterResult =
   | { status: 'ok'; member_id: string; is_leader: boolean }
-  | { status: 'too_many' | 'bad_code' | 'bad_name' | 'bad_pin' | 'bad_phone' | 'bad_birthday' | 'name_taken' }
+  | { status: 'too_many' | 'bad_code' | 'bad_name' | 'bad_pin' | 'bad_phone' | 'bad_birthday' | 'bad_job' | 'bad_hometown' | 'bad_faith' | 'name_taken' }
 
 type VerifyResult =
   | { status: 'ok'; member_id: string; auth_user_id: string | null; auth_password: string | null; must_change_pin: boolean }
@@ -86,6 +86,9 @@ Deno.serve(async (req) => {
   let code = ''
   let phone = ''
   let birthday = ''
+  let job = ''
+  let hometown = ''
+  let faith = ''
   let mode: 'login' | 'register' = 'login'
   try {
     const body = await req.json()
@@ -94,6 +97,9 @@ Deno.serve(async (req) => {
     code = String(body?.code ?? '').trim()
     phone = String(body?.phone ?? '').trim()
     birthday = String(body?.birthday ?? '').trim()
+    job = String(body?.job ?? '').trim().slice(0, 50)
+    hometown = String(body?.hometown ?? '').trim().slice(0, 50)
+    faith = String(body?.faith ?? '').trim().slice(0, 100)
     mode = body?.mode === 'register' ? 'register' : 'login'
   } catch {
     return json(req, { ok: false, error: 'bad_request' }, 400)
@@ -118,6 +124,9 @@ Deno.serve(async (req) => {
       p_code: code,
       p_phone: phone || null,
       p_birthday: birthday || null,
+      p_job: job || null,
+      p_hometown: hometown || null,
+      p_faith: faith || null,
     })
     if (error) {
       console.error('pin_register', error)

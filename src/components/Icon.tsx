@@ -14,6 +14,7 @@ export type IconName =
   | 'plus'
   | 'pin'
   | 'note'
+  | 'lock'
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -85,6 +86,12 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   note: <path d="M5 6h14M5 11h14M5 16h9" />,
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </>
+  ),
 }
 
 export function Icon({ name, className = 'size-6' }: { name: IconName; className?: string }) {

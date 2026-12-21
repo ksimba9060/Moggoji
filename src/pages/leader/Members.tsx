@@ -140,7 +140,19 @@ function JoinCodeCard() {
   })
 
   const appUrl = `${window.location.origin}${import.meta.env.BASE_URL}`
-  const shareText = `[모꼬지 목장 앱]\n${appUrl}\n처음 들어가면 [목장에 처음 왔어요]를 누르고 이름(실명), 전화번호, 생일, 나만 아는 비밀번호 4자리, 가입 코드를 넣어 주세요.\n가입 코드: ${code.data ?? ''}`
+  const shareText = [
+    '[모꼬지 목장 앱 다운로드 및 사용]',
+    '',
+    '1. 앱 링크 접속 및 홈화면 추가 ',
+    '- 아래의 링크를 아이폰은 사파리, 갤럭시는 크롬으로 접속한다.',
+    "- 공유 아이콘을 눌러 '홈화면에 추가'를 누르면 앱을 다운받은 것처럼 추가된다.",
+    '',
+    appUrl,
+    '',
+    '2. 앱 사용법',
+    '- 처음 접속 시 [목장에 처음 왔어요]를 누르고 나의 정보를 입력한다. ',
+    `- 가입 코드: ${code.data ?? ''}`,
+  ].join('\n')
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -255,6 +267,9 @@ function MemberRow({
             <p className="mt-0.5 text-xs text-navy/55">
               {[member.phone, member.birthday && `생일 ${member.birthday.slice(5).replace('-', '/')}`].filter(Boolean).join(' · ')}
             </p>
+          )}
+          {(member.job || member.hometown || member.faith) && (
+            <p className="mt-0.5 text-xs text-navy/45">{[member.job, member.hometown && `본가 ${member.hometown}`, member.faith].filter(Boolean).join(' · ')}</p>
           )}
           {member.locked_until && member.active && (
             <p className="mt-0.5 text-xs text-navy/50">{dateTimeKo(member.locked_until)}까지 잠김</p>

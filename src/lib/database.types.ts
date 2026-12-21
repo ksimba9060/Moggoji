@@ -1,4 +1,3 @@
-// 자동 생성 파일 — Supabase 스키마가 바뀌면 다시 생성합니다.
 export type Json =
   | string
   | number
@@ -84,17 +83,26 @@ export type Database = {
       }
       member_contacts: {
         Row: {
+          faith: string | null
+          hometown: string | null
+          job: string | null
           member_id: string
           phone: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          faith?: string | null
+          hometown?: string | null
+          job?: string | null
           member_id: string
           phone?: string | null
           updated_at?: string
         }
         Update: {
+          faith?: string | null
+          hometown?: string | null
+          job?: string | null
           member_id?: string
           phone?: string | null
           updated_at?: string
@@ -430,8 +438,11 @@ export type Database = {
           birthday: string
           created_at: string
           display_name: string
+          faith: string
           has_logged_in: boolean
+          hometown: string
           id: string
+          job: string
           leader_title: string
           locked_until: string
           must_change_pin: boolean
@@ -483,6 +494,9 @@ export type Database = {
         Args: {
           p_birthday?: string
           p_code: string
+          p_faith?: string
+          p_hometown?: string
+          p_job?: string
           p_name: string
           p_phone?: string
           p_pin: string
@@ -500,7 +514,13 @@ export type Database = {
         Returns: string
       }
       update_my_info: {
-        Args: { p_birthday: string; p_phone: string }
+        Args: {
+          p_birthday: string
+          p_faith: string
+          p_hometown: string
+          p_job: string
+          p_phone: string
+        }
         Returns: undefined
       }
     }

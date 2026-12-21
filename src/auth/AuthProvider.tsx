@@ -10,6 +10,9 @@ export type Profile = {
   leader_title: '목자' | '사랑장' | null
   birthday: string | null
   phone: string | null
+  job: string | null
+  hometown: string | null
+  faith: string | null
   must_change_pin: boolean
 }
 

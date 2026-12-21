@@ -4,7 +4,7 @@ export type LoginResult =
   | { ok: true; mustChangePin: boolean }
   | { ok: false; error: 'invalid' | 'locked' | 'server'; lockedUntil?: string }
 
-export type RegisterError = 'bad_code' | 'too_many' | 'name_taken' | 'bad_name' | 'bad_pin' | 'bad_phone' | 'bad_birthday' | 'server'
+export type RegisterError = 'bad_code' | 'too_many' | 'name_taken' | 'bad_name' | 'bad_pin' | 'bad_phone' | 'bad_birthday' | 'bad_job' | 'bad_hometown' | 'bad_faith' | 'server'
 export type RegisterResult = { ok: true } | { ok: false; error: RegisterError }
 
 type PinLoginResponse =
@@ -43,14 +43,33 @@ export async function pinLogin(name: string, pin: string): Promise<LoginResult> 
   return { ok: true, mustChangePin: data.must_change_pin }
 }
 
-export type RegisterInput = { name: string; pin: string; code: string; phone: string; birthday: string }
+export type RegisterInput = {
+  name: string
+  pin: string
+  code: string
+  phone: string
+  birthday: string
+  job: string
+  hometown: string
+  faith: string
+}
 
 /** 처음 등록: 이름 + 전화번호 + 생일 + 새 비밀번호 + 목장 가입 코드 → 등록 후 바로 로그인 */
 export async function pinRegister(input: RegisterInput): Promise<RegisterResult> {
-  const { name, pin, code, phone, birthday } = input
-  const data = await callPinLogin({ mode: 'register', name: name.trim(), pin, code: code.trim(), phone: phone.trim(), birthday })
+  const { name, pin, code, phone, birthday, job, hometown, faith } = input
+  const data = await callPinLogin({
+    mode: 'register',
+    name: name.trim(),
+    pin,
+    code: code.trim(),
+    phone: phone.trim(),
+    birthday,
+    job: job.trim(),
+    hometown: hometown.trim(),
+    faith: faith.trim(),
+  })
   if (!data.ok) {
-    const known: RegisterError[] = ['bad_code', 'too_many', 'name_taken', 'bad_name', 'bad_pin', 'bad_phone', 'bad_birthday']
+    const known: RegisterError[] = ['bad_code', 'too_many', 'name_taken', 'bad_name', 'bad_pin', 'bad_phone', 'bad_birthday', 'bad_job', 'bad_hometown', 'bad_faith']
     return { ok: false, error: known.includes(data.error as RegisterError) ? (data.error as RegisterError) : 'server' }
   }
   if (!(await startSession(name, data.access_token, data.refresh_token))) return { ok: false, error: 'server' }
