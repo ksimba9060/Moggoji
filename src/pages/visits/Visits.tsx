@@ -46,6 +46,12 @@ export default function Visits() {
     return null
   }, [period, from, to, today])
 
+  // 날짜 순(같은 날은 쓴 순서)으로 1회차, 2회차, …
+  const rounds = useMemo(() => {
+    const sorted = [...(visits.data ?? [])].sort((a, b) => a.visit_date.localeCompare(b.visit_date) || a.created_at.localeCompare(b.created_at))
+    return new Map(sorted.map((v, i) => [v.id, i + 1]))
+  }, [visits.data])
+
   const list = (visits.data ?? []).filter(
     (v) => (!memberFilter || v.memberIds.includes(memberFilter)) && (!range || (v.visit_date >= range[0] && v.visit_date <= range[1])),
   )
@@ -132,6 +138,7 @@ export default function Visits() {
             <VisitCard
               key={v.id}
               visit={v}
+              round={rounds.get(v.id)}
               nameOf={nameOf}
               mine={v.written_by === profile?.id}
               onMember={setMember}
@@ -150,12 +157,15 @@ export default function Visits() {
 
 function VisitCard({
   visit,
+  round,
   nameOf,
   mine,
   onMember,
   onEdit,
 }: {
   visit: Visit
+  /** 날짜 순서로 몇 번째 심방인지 */
+  round?: number
   nameOf: (id: string) => string
   mine: boolean
   onMember: (id: string) => void
@@ -168,13 +178,14 @@ function VisitCard({
   return (
     <li>
       <Card>
-        <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 font-display">{dateKo(visit.visit_date, true)}</span>
+        <div className="mb-2 flex flex-wrap items-baseline gap-1.5">
+          <span className="font-display">{dateKo(visit.visit_date, true)}</span>
+          {round && <span className="text-xs text-navy/40">{round}회차</span>}
           {visit.place && <span className="text-sm text-navy/50">· {visit.place}</span>}
         </div>
         <div className="mb-3 flex flex-wrap gap-1.5">
           {visit.memberIds.map((id) => (
-            <button key={id} type="button" onClick={() => onMember(id)} className="rounded-full bg-coral/10 px-3 py-0.5 text-sm hover:bg-coral/20">
+            <button key={id} type="button" onClick={() => onMember(id)} className="rounded-md bg-coral/10 px-2 py-0.5 text-sm hover:bg-coral/20">
               {nameOf(id)}
             </button>
           ))}
