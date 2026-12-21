@@ -24,7 +24,7 @@ export default function More() {
             <Friend color={isLeader ? 'blue' : 'green'} className="size-11" />
           </div>
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="truncate font-display text-2xl">{profile.display_name}</span>
+            <span className="truncate font-display text-2xl">{profile.label}</span>
             <Badge tone={isLeader ? 'navy' : 'gray'}>{roleLabel(profile)}</Badge>
           </div>
           <Link

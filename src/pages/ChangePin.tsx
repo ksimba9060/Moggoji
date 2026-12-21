@@ -18,7 +18,7 @@ export default function ChangePin() {
           <h1 className="font-display text-2xl">비밀번호 바꾸기</h1>
           {forced && (
             <p className="text-sm text-navy/60">
-              {profile?.display_name}님, 처음 오셨네요! 리더에게 받은 임시 비밀번호를 나만 아는 번호로 바꿔 주세요.
+              {profile?.label}님, 처음 오셨네요! 리더에게 받은 임시 비밀번호를 나만 아는 번호로 바꿔 주세요.
             </p>
           )}
         </div>

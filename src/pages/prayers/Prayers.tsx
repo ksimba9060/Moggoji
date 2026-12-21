@@ -58,7 +58,7 @@ export default function Prayers() {
               {all.map((p) => (
                 <li key={p.id} className="py-4 first:pt-1 last:pb-1">
                   <p className="mb-1 flex items-center gap-1.5 font-semibold">
-                    {nameOf.get(p.member_id) ?? profile?.display_name ?? '알 수 없음'}
+                    {nameOf.get(p.member_id) ?? profile?.label ?? '알 수 없음'}
                     {p.member_id === profile?.id && <Badge tone="mustard">나</Badge>}
                   </p>
                   <p className="whitespace-pre-wrap break-words leading-relaxed text-navy/85">{p.content}</p>

@@ -50,3 +50,16 @@ export function bytesKo(n: number) {
   if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(n < 100 * 1024 * 1024 ? 1 : 0)}MB`
   return `${(n / 1024 / 1024 / 1024).toFixed(2)}GB`
 }
+
+/** 기수 = 태어난 해 - 1950 (01년생 → 51, 99년생 → 49) */
+export function gisu(birthday: string | null | undefined) {
+  if (!birthday) return null
+  const y = Number(birthday.slice(0, 4))
+  return Number.isFinite(y) && y > 1950 ? y - 1950 : null
+}
+
+/** '김현우 (52)' — 생일이 없으면 이름만 */
+export function withGisu(name: string, birthday: string | null | undefined) {
+  const g = gisu(birthday)
+  return g === null ? name : `${name} (${g})`
+}

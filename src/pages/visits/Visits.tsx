@@ -234,7 +234,7 @@ function VisitForm({
   const sorted = [...members].sort((a, b) => a.display_name.localeCompare(b.display_name, 'ko'))
 
   const q = query.trim()
-  const suggestions = q ? sorted.filter((m) => m.display_name.includes(q) && !picked.includes(m.id)).slice(0, 8) : []
+  const suggestions = q ? sorted.filter((m) => m.name.includes(q) && !picked.includes(m.id)).slice(0, 8) : []
 
   function add(id: string) {
     if (!picked.includes(id)) setPicked([...picked, id])
@@ -245,7 +245,7 @@ function VisitForm({
   /** 입력한 이름으로 추가 (Enter) — 정확히 같은 이름, 아니면 후보가 하나일 때 */
   function addTyped() {
     if (!q) return
-    const exact = sorted.find((m) => m.display_name === q)
+    const exact = sorted.find((m) => m.name === q)
     if (exact) return add(exact.id)
     if (suggestions.length === 1) return add(suggestions[0].id)
     setError(suggestions.length === 0 ? `'${q}' 목원을 찾을 수 없어요.` : '아래 이름 중에서 골라 주세요.')
@@ -256,7 +256,7 @@ function VisitForm({
     // 이름만 써 두고 바로 저장을 눌러도 그 목원을 넣어요
     let ids = picked
     if (q) {
-      const hit = sorted.find((m) => m.display_name === q) ?? (suggestions.length === 1 ? suggestions[0] : undefined)
+      const hit = sorted.find((m) => m.name === q) ?? (suggestions.length === 1 ? suggestions[0] : undefined)
       if (!hit) return setError(suggestions.length === 0 ? `'${q}' 목원을 찾을 수 없어요.` : '아래 이름 중에서 골라 주세요.')
       ids = picked.includes(hit.id) ? picked : [...picked, hit.id]
     }

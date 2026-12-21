@@ -2,10 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { logout } from '../lib/auth'
+import { withGisu } from '../lib/format'
 
 export type Profile = {
   id: string
   display_name: string
+  /** 화면용 '이름 (기수)' */
+  label: string
   role: 'member' | 'leader'
   leader_title: '목자' | '사랑장' | null
   birthday: string | null
@@ -55,7 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     setNotice(null)
-    setProfile(data as unknown as Profile)
+    const p = data as unknown as Omit<Profile, 'label'>
+    setProfile({ ...p, label: withGisu(p.display_name, p.birthday) })
     setStatus('signed-in')
   }, [])
 

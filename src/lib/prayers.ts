@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
+import { withGisu } from './format'
 
 export type Prayer = {
   id: string
@@ -9,7 +10,8 @@ export type Prayer = {
   updated_at: string
 }
 
-export type MemberLite = { id: string; display_name: string; active: boolean; role: string; leader_title: string | null; birthday: string | null }
+/** display_name 은 화면용 '이름 (기수)', name 은 원래 이름 */
+export type MemberLite = { id: string; name: string; display_name: string; active: boolean; role: string; leader_title: string | null; birthday: string | null }
 
 /** 목원 이름 목록 (이름 표시·미작성자 계산용) */
 export function useMembers() {
@@ -19,7 +21,7 @@ export function useMembers() {
     queryFn: async () => {
       const { data, error } = await supabase.from('members').select('id, display_name, active, role, leader_title, birthday').order('display_name')
       if (error) throw error
-      return data as MemberLite[]
+      return data.map((m) => ({ ...m, name: m.display_name, display_name: withGisu(m.display_name, m.birthday) })) as MemberLite[]
     },
   })
 }

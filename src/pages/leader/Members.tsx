@@ -5,7 +5,7 @@ import { Icon } from '../../components/Icon'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatPhoneInput, randomTempPin } from '../../lib/auth'
 import { errorMessage, supabase } from '../../lib/supabase'
-import { dateTimeKo, roleLabel } from '../../lib/format'
+import { dateTimeKo, roleLabel, withGisu } from '../../lib/format'
 import type { Database } from '../../lib/database.types'
 
 type Row = Database['public']['Functions']['admin_list_members']['Returns'][number]
@@ -255,7 +255,7 @@ function MemberRow({
       <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left hover:bg-cream/50">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold">{member.display_name}</span>
+            <span className="font-semibold">{withGisu(member.display_name, member.birthday)}</span>
             {isMe && <Badge>나</Badge>}
             {member.role === 'leader' && <Badge tone="navy">{roleLabel({ role: 'leader', leader_title: member.leader_title as '목자' | '사랑장' | null })}</Badge>}
             {!member.active && <Badge>비활성</Badge>}
