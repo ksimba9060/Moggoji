@@ -44,7 +44,8 @@ export function RoundForm({
   const save = useSaveRound()
 
   const active = useMemo(() => members.filter((m) => m.active).sort(byAge), [members])
-  // 사랑원 후보: 목자·사랑장(리더)을 뺀 목원
+  // 사랑장 후보: 역할이 목자·사랑장(리더)인 사람만 / 사랑원 후보·명단: 그 외 목원
+  const heads = useMemo(() => active.filter((m) => m.role === 'leader'), [active])
   const flock = useMemo(() => active.filter((m) => m.role !== 'leader'), [active])
   const chosen = new Set(drafts.flatMap((d) => [d.leader, ...d.members]).filter(Boolean))
   const pool = flock.filter((m) => !chosen.has(m.id))
@@ -108,7 +109,7 @@ export function RoundForm({
                 </button>
               )}
             </div>
-            <PersonSelect label="사랑장" strong value={d.leader} options={optionsFor(active, d.leader)} onChange={(v) => update(i, { ...d, leader: v })} />
+            <PersonSelect label="사랑장" strong value={d.leader} options={optionsFor(heads, d.leader)} onChange={(v) => update(i, { ...d, leader: v })} />
             {d.members.map((m, k) => (
               <PersonSelect
                 key={k}
