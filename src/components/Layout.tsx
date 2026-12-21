@@ -1,0 +1,102 @@
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { Icon } from './Icon'
+import { Logo } from './Logo'
+import { bottomTabs, leaderMenu, memberMenu, type NavItem } from './nav'
+
+// 1단계에서는 아직 로그인이 없어서 리더 메뉴를 그대로 보여 줍니다.
+// 2단계에서 useIsLeader() 로 바꿔 리더에게만 보이게 합니다.
+const SHOW_LEADER_MENU = true
+
+/** 하단 탭 '더보기'에 속한 화면들 */
+const morePaths = ['/more', '/sarangbang', '/settings', '/leader', '/prayers/me', '/prayers/share']
+
+export function Layout() {
+  const { pathname } = useLocation()
+
+  return (
+    <div className="min-h-dvh lg:flex">
+      {/* PC: 왼쪽 사이드바 (왼쪽 상단 로고) */}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-6 overflow-y-auto px-5 py-6 lg:flex">
+        <NavLink to="/" aria-label="홈으로" className="px-2">
+          <Logo className="h-10" />
+        </NavLink>
+        <nav className="flex flex-col gap-1">
+          {memberMenu.map((item) => (
+            <SideLink key={item.to} item={item} />
+          ))}
+        </nav>
+        {SHOW_LEADER_MENU && (
+          <nav className="flex flex-col gap-1">
+            <p className="px-4 pb-1 text-xs font-semibold tracking-wide text-navy/45">리더</p>
+            {leaderMenu.map((item) => (
+              <SideLink key={item.to} item={item} />
+            ))}
+          </nav>
+        )}
+        <div className="mt-auto">
+          <SideLink item={{ to: '/settings', label: '설정', icon: 'sliders' }} />
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {/* 모바일: 상단바 (왼쪽 상단 로고) */}
+        <header className="sticky top-0 z-20 flex h-14 items-center bg-cream/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
+          <NavLink to="/" aria-label="홈으로">
+            <Logo className="h-9" />
+          </NavLink>
+        </header>
+
+        <main className="mx-auto w-full max-w-3xl px-4 pt-3 pb-28 lg:px-8 lg:pt-10 lg:pb-12">
+          <Outlet />
+        </main>
+
+        {/* 모바일: 하단 탭 */}
+        <nav
+          aria-label="주요 메뉴"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-navy/5 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        >
+          <ul className="mx-auto grid max-w-md grid-cols-5">
+            {bottomTabs.map((tab) => {
+              const active =
+                tab.to === '/'
+                  ? pathname === '/'
+                  : tab.to === '/more'
+                    ? morePaths.some((p) => pathname.startsWith(p))
+                    : pathname.startsWith(tab.to) && !morePaths.some((p) => pathname.startsWith(p))
+              return (
+                <li key={tab.to}>
+                  <NavLink
+                    to={tab.to}
+                    className={`flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] ${
+                      active ? 'text-navy' : 'text-navy/40'
+                    }`}
+                  >
+                    <Icon name={tab.icon} className={`size-6 ${active ? 'stroke-[2.4]' : ''}`} />
+                    <span className={active ? 'font-semibold' : ''}>{tab.label}</span>
+                  </NavLink>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  )
+}
+
+function SideLink({ item }: { item: NavItem }) {
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === '/'}
+      className={({ isActive }) =>
+        `flex h-11 items-center gap-3 rounded-full px-4 text-[15px] transition ${
+          isActive ? 'bg-white font-semibold shadow-soft' : 'text-navy/70 hover:bg-white/60'
+        }`
+      }
+    >
+      <Icon name={item.icon} className="size-5" />
+      {item.label}
+    </NavLink>
+  )
+}

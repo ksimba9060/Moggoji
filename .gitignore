@@ -1,0 +1,22 @@
+# 의존성·빌드 결과
+node_modules
+dist
+dev-dist
+*.tsbuildinfo
+
+# 비밀값 — 절대 커밋하지 않기
+.env
+.env.*
+!.env.example
+*.pem
+*service-account*.json
+supabase/.temp
+supabase/.branches
+supabase/functions/.env
+
+# 편집기·OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.log

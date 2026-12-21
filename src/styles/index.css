@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* 11장 디자인 가이드 — 로고에서 뽑은 색 */
+@theme {
+  --color-cream: #fff6e6;
+  --color-navy: #22305a;
+  --color-coral: #ee7752;
+  --color-mustard: #f4b942;
+  --color-blue: #4a73d6;
+  --color-green: #7cb24e;
+  --color-pink: #ff8fab;
+
+  --font-display: "Jua", "Pretendard Variable", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+
+  --radius-card: 22px;
+  --shadow-soft: 0 1px 2px rgb(34 48 90 / 0.04), 0 4px 16px rgb(34 48 90 / 0.05);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream text-navy font-sans antialiased;
+    word-break: keep-all;
+  }
+  button,
+  a {
+    -webkit-touch-callout: none;
+  }
+}
