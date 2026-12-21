@@ -1,17 +1,17 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Card, CardTitle, Empty, Notice, PageTitle } from '../../components/ui'
+import { Badge, Card, CardTitle, Empty, Notice, PageTitle } from '../../components/ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMembers, useWeekPrayers } from '../../lib/prayers'
 import { errorMessage } from '../../lib/supabase'
-import { isValidWeek, useCurrentWeek, weekLabel } from '../../lib/week'
+import { isValidWeek, useCurrentWeek } from '../../lib/week'
 import { WeekNav } from './WeekNav'
 import { MyPrayerEditor } from './MyPrayerEditor'
 
 export default function Prayers() {
   const [params, setParams] = useSearchParams()
   const requested = params.get('week')
-  const { week: thisWeek, beforeStart } = useCurrentWeek()
+  const { week: thisWeek } = useCurrentWeek()
   // 주소에 ?week= 가 없으면 항상 이번 주 → 주일 0시에 자동으로 다음 주로 넘어감
   const week = isValidWeek(requested) && requested < thisWeek ? requested : thisWeek
   const { profile } = useAuth()
@@ -20,9 +20,13 @@ export default function Prayers() {
 
   const nameOf = useMemo(() => new Map(members.data?.map((m) => [m.id, m.display_name])), [members.data])
   const mine = prayers.data?.find((p) => p.member_id === profile?.id)
-  const others = (prayers.data ?? [])
-    .filter((p) => p.member_id !== profile?.id)
-    .sort((a, b) => (nameOf.get(a.member_id) ?? '').localeCompare(nameOf.get(b.member_id) ?? '', 'ko'))
+  // 내 기도제목도 함께 보여 줘요 (맨 위), 나머지는 이름순
+  const all = [
+    ...(mine ? [mine] : []),
+    ...(prayers.data ?? [])
+      .filter((p) => p.member_id !== profile?.id)
+      .sort((a, b) => (nameOf.get(a.member_id) ?? '').localeCompare(nameOf.get(b.member_id) ?? '', 'ko')),
+  ]
 
   return (
     <>
@@ -30,10 +34,6 @@ export default function Prayers() {
       <WeekNav week={week} thisWeek={thisWeek} onChange={(w) => setParams(w === thisWeek ? {} : { week: w }, { replace: true })} />
 
       <div className="flex flex-col gap-4">
-        {beforeStart && week === thisWeek && (
-          <Notice tone="info">기도제목은 {weekLabel(week)}부터 시작해요. 첫 주 기도제목을 미리 올려 둘 수 있어요.</Notice>
-        )}
-
         {prayers.isError && <Notice>{errorMessage(prayers.error)}</Notice>}
 
         {!prayers.isPending && <MyPrayerEditor key={week + (mine?.updated_at ?? '')} week={week} mine={mine} canWrite />}
@@ -51,13 +51,16 @@ export default function Prayers() {
           </CardTitle>
           {prayers.isPending ? (
             <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
-          ) : others.length === 0 ? (
+          ) : all.length === 0 ? (
             <Empty color="mustard" title="아직 올라온 기도제목이 없어요" />
           ) : (
             <ul className="flex flex-col divide-y divide-navy/5">
-              {others.map((p) => (
+              {all.map((p) => (
                 <li key={p.id} className="py-4 first:pt-1 last:pb-1">
-                  <p className="mb-1 font-semibold">{nameOf.get(p.member_id) ?? '알 수 없음'}</p>
+                  <p className="mb-1 flex items-center gap-1.5 font-semibold">
+                    {nameOf.get(p.member_id) ?? profile?.display_name ?? '알 수 없음'}
+                    {p.member_id === profile?.id && <Badge tone="mustard">나</Badge>}
+                  </p>
                   <p className="whitespace-pre-wrap break-words leading-relaxed text-navy/85">{p.content}</p>
                 </li>
               ))}

@@ -62,12 +62,22 @@ export function useSavePrayer(memberId: string | undefined) {
   return useMutation({
     mutationFn: async ({ week, content }: { week: string; content: string }) => {
       if (!memberId) throw new Error('로그인이 필요해요.')
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('prayer_requests')
         .upsert({ member_id: memberId, week_start: week, content: content.trim() }, { onConflict: 'member_id,week_start' })
+        .select('id, member_id, week_start, content, updated_at')
+        .single()
       if (error) throw error
+      return data as Prayer
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['prayers'] }),
+    onSuccess: (saved) => {
+      // 저장하자마자 목록에 바로 보이도록 캐시에 먼저 넣고, 뒤에서 다시 불러와요
+      qc.setQueryData<Prayer[]>(['prayers', 'week', saved.week_start], (old) => [
+        ...(old ?? []).filter((p) => p.member_id !== saved.member_id),
+        saved,
+      ])
+      return qc.invalidateQueries({ queryKey: ['prayers'] })
+    },
   })
 }
 
@@ -77,8 +87,12 @@ export function useDeletePrayer() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('prayer_requests').delete().eq('id', id)
       if (error) throw error
+      return id
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['prayers'] }),
+    onSuccess: (id) => {
+      qc.setQueriesData<Prayer[]>({ queryKey: ['prayers'] }, (old) => old?.filter((p) => p.id !== id))
+      return qc.invalidateQueries({ queryKey: ['prayers'] })
+    },
   })
 }
 
