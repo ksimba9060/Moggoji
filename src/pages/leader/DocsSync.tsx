@@ -111,8 +111,6 @@ function PersonRow({ person, row, checked, prayer }: { person: MemberLite; row?:
 }
 
 
-const GUIDE_URL = 'https://github.com/ksimba9060/Moggoji/blob/main/google-apps-script/README.md'
-
 /** 맨 아래 [업로드] — 그 주 보고서를 목자 구글 문서에 한 번에 */
 function UploadButton({ week }: { week: string }) {
   const { profile } = useAuth()
@@ -157,14 +155,9 @@ function UploadButton({ week }: { week: string }) {
         <div className="flex flex-col items-center gap-2 text-center">
           <p className="text-xs text-navy/55">아직 구글 문서와 연결되지 않았어요.</p>
           {isShepherd && (
-            <div className="flex items-center gap-3">
-              <Button size="sm" variant="outline" onClick={() => void copyKey()}>
-                {copied ? '복사했어요' : '연결 키 복사'}
-              </Button>
-              <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="text-xs text-navy/55 underline underline-offset-2">
-                설치 방법
-              </a>
-            </div>
+            <Button size="sm" variant="outline" onClick={() => void copyKey()}>
+              {copied ? '복사했어요' : '연결 키 복사'}
+            </Button>
           )}
         </div>
       )}
