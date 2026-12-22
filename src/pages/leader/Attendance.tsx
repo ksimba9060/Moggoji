@@ -3,11 +3,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '../../components/Icon'
 import { Notice } from '../../components/ui'
 import { errorMessage, supabase } from '../../lib/supabase'
-import { withGisu } from '../../lib/format'
-import { addWeeks } from '../../lib/week'
+import { addWeeks, weekStartOf } from '../../lib/week'
+
+type Grade = 'A' | 'B' | 'C' | 'D' | 'E'
+
+const gradeColor: Record<Grade, string> = {
+  A: 'bg-green text-white',
+  B: 'bg-blue text-white',
+  C: 'bg-mustard text-navy',
+  D: 'bg-coral text-white',
+  E: 'bg-navy/15 text-navy/60',
+}
+
+function GradeBadge({ grade }: { grade?: Grade }) {
+  if (!grade) return <span className="text-xs text-navy/30">—</span>
+  return <span className={`inline-grid size-6 place-items-center rounded-full font-display text-xs ${gradeColor[grade]}`}>{grade}</span>
+}
 
 export type AttendanceRow = { member_id: string; week_start: string; worship: boolean; meeting: boolean }
-type Person = { id: string; display_name: string; birthday: string | null; active: boolean }
+type Person = { id: string; display_name: string; birthday: string | null; active: boolean; created_at?: string | null }
 
 /** 고른 기간(주일 from~to)의 출석 */
 export function useAttendance(from: string, to: string) {
@@ -135,6 +149,27 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
     return m
   }, [data.data])
   const rows = people.filter((p) => p.active)
+
+  // 등급: 최근 6개월(26주) 중 출석 체크를 한 주일 기준, 예배+모임 모두 온 비율
+  const sixStart = addWeeks(thisWeek, -25)
+  const six = useAttendance(sixStart, thisWeek)
+  const grades = useMemo(() => {
+    const checkedWeeks = [...new Set((six.data ?? []).map((r) => r.week_start))]
+    const out = new Map<string, Grade>()
+    for (const p of people) {
+      const joined = p.created_at ? weekStartOf(p.created_at.slice(0, 10)) : ''
+      const weeksFor = checkedWeeks.filter((w) => w >= joined)
+      const mine = (six.data ?? []).filter((r) => r.member_id === p.id)
+      if (weeksFor.length === 0) continue
+      if (!mine.some((r) => r.worship || r.meeting)) {
+        out.set(p.id, 'E')
+        continue
+      }
+      const rate = mine.filter((r) => r.worship && r.meeting && r.week_start >= joined).length / weeksFor.length
+      out.set(p.id, rate >= 0.75 ? 'A' : rate >= 0.5 ? 'B' : rate >= 0.25 ? 'C' : 'D')
+    }
+    return out
+  }, [six.data, people])
   const short = (w: string) => `${Number(w.slice(5, 7))}/${Number(w.slice(8, 10))}`
 
   return (
@@ -170,11 +205,12 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
             <tr className="border-b border-navy/10 text-[11px] text-navy/50">
               <th className="sticky left-0 z-10 bg-white px-2 py-2 text-left font-semibold">이름</th>
               {weeks.map((w) => (
-                <th key={w} className={`px-1.5 py-2 text-center font-semibold ${w === thisWeek ? 'text-navy' : ''}`}>
+                <th key={w} className={`px-1 py-2 text-center font-semibold ${w === thisWeek ? 'text-navy' : ''}`}>
                   {short(w)}
                 </th>
               ))}
-              <th className="px-2 py-2 text-center font-semibold">합계</th>
+              <th className="px-1 py-2 text-center font-semibold">합계</th>
+              <th className="px-1 py-2 text-center font-semibold">등급</th>
             </tr>
           </thead>
           <tbody>
@@ -183,13 +219,13 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
               let ms = 0
               return (
                 <tr key={p.id} className="border-b border-navy/5 last:border-0">
-                  <td className="sticky left-0 z-10 bg-white px-2 py-2 font-semibold whitespace-nowrap">{withGisu(p.display_name, p.birthday)}</td>
+                  <td className="sticky left-0 z-10 bg-white px-2 py-2 font-semibold whitespace-nowrap">{p.display_name}</td>
                   {weeks.map((w) => {
                     const r = map.get(`${p.id}|${w}`)
                     if (r?.worship) ws++
                     if (r?.meeting) ms++
                     return (
-                      <td key={w} className="px-1.5 py-2">
+                      <td key={w} className="px-1 py-2">
                         <span className="flex justify-center gap-0.5">
                           <span className={`size-2.5 rounded-full ${r?.worship ? 'bg-blue' : 'bg-navy/10'}`} />
                           <span className={`size-2.5 rounded-full ${r?.meeting ? 'bg-green' : 'bg-navy/10'}`} />
@@ -197,8 +233,11 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
                       </td>
                     )
                   })}
-                  <td className="px-2 py-2 text-center text-xs whitespace-nowrap text-navy/60">
+                  <td className="px-1 py-2 text-center text-xs whitespace-nowrap text-navy/60">
                     <span className="text-blue">{ws}</span> · <span className="text-[#4f7a2e]">{ms}</span>
+                  </td>
+                  <td className="px-1 py-2 text-center">
+                    <GradeBadge grade={grades.get(p.id)} />
                   </td>
                 </tr>
               )
@@ -208,7 +247,7 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
               {weeks.map((w) => {
                 const list = (data.data ?? []).filter((r) => r.week_start === w)
                 return (
-                  <td key={w} className="px-1.5 py-2 text-center whitespace-nowrap">
+                  <td key={w} className="px-1 py-2 text-center whitespace-nowrap">
                     <span className="text-blue">{list.filter((r) => r.worship).length}</span>
                     <span className="text-navy/30">/</span>
                     <span className="text-[#4f7a2e]">{list.filter((r) => r.meeting).length}</span>
@@ -216,10 +255,14 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
                 )
               })}
               <td />
+              <td />
             </tr>
           </tbody>
         </table>
       </div>
+      <p className="px-1 text-[11px] leading-relaxed text-navy/45">
+        등급은 최근 6개월 동안 예배·모임 모두 참석한 비율이에요. A 75% 이상 · B 50% 이상 · C 25% 이상 · D 25% 미만 · E 출석 없음
+      </p>
     </div>
   )
 }
