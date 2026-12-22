@@ -91,7 +91,7 @@ export function AttendanceChecks({ memberId, label, row, onSet }: { memberId: st
 export function AttendanceHeader({ week, onWeek, count }: { week: string; onWeek: (w: string) => void; count: { worship: number; meeting: number } }) {
   const [y, m, d] = week.split('-').map(Number)
   return (
-    <div className="flex flex-col gap-2 px-3 pt-1 pb-2">
+    <div className="px-3 pt-1">
       <div className="flex items-center justify-between">
         <button type="button" aria-label="지난 주일" onClick={() => onWeek(addWeeks(week, -1))} className="grid size-8 place-items-center rounded-full hover:bg-cream">
           <Icon name="chevron" className="size-4 rotate-180" />
@@ -108,11 +108,17 @@ export function AttendanceHeader({ week, onWeek, count }: { week: string; onWeek
           <Icon name="chevron" className="size-4" />
         </button>
       </div>
-      <div className="flex justify-end gap-2.5 pr-3 text-center text-[11px] font-semibold text-navy/55">
-        <span className="w-7">모두</span>
-        <span className="w-7 text-blue">예배</span>
-        <span className="w-7 text-[#4f7a2e]">모임</span>
-      </div>
+    </div>
+  )
+}
+
+/** 동그라미 바로 위 칸 이름 (목원 줄과 같은 여백이라 정확히 맞음) */
+export function AttendanceColumns() {
+  return (
+    <div className="-mb-2 flex justify-end gap-2.5 px-3 text-center text-[11px] leading-none font-semibold text-navy/55">
+      <span className="w-7">모두</span>
+      <span className="w-7 text-blue">예배</span>
+      <span className="w-7 text-[#4f7a2e]">모임</span>
     </div>
   )
 }
