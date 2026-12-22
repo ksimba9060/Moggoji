@@ -9,7 +9,7 @@ import { dateTimeKo, roleLabel, withGisu } from '../../lib/format'
 import type { Database } from '../../lib/database.types'
 import { FolderTabs } from '../../components/FolderTabs'
 import { FIRST_WEEK, useToday, weekStartOf } from '../../lib/week'
-import { AttendanceBook, AttendanceChecks, AttendanceColumns, AttendanceHeader, useAttendance, useSetAttendance } from './Attendance'
+import { AttendanceBook, AttendanceChecks, AttendanceColumns, AttendanceHeader, MeetingNote, useAttendance, useSetAttendance } from './Attendance'
 
 type Row = Database['public']['Functions']['admin_list_members']['Returns'][number]
 type RoleChoice = 'member' | '목자' | '사랑장'
@@ -105,6 +105,7 @@ export default function Members() {
               {members.isError && <Notice>{errorMessage(members.error)}</Notice>}
               {members.data?.length === 0 && <Empty color="green" title="아직 등록된 목원이 없어요" />}
 
+              {checking && <MeetingNote key={week} week={week} />}
               {checking && <AttendanceColumns />}
               <ul className="divide-y divide-navy/5">
                 {(checking ? active : members.data)?.map((m) => (

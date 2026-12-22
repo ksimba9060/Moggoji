@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '../../components/Icon'
 import { Notice } from '../../components/ui'
@@ -122,6 +122,52 @@ export function AttendanceHeader({ week, onWeek, count }: { week: string; onWeek
           <Icon name="chevron" className="size-4" />
         </button>
       </div>
+    </div>
+  )
+}
+
+/** 그 주일 목장 모임 내용 (예: 빌립보서 11-12과) — 칸에서 나가면 저장 */
+export function MeetingNote({ week }: { week: string }) {
+  const qc = useQueryClient()
+  const note = useQuery({
+    queryKey: ['meeting_note', week],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('meeting_notes').select('content').eq('week_start', week).maybeSingle()
+      if (error) throw error
+      return data?.content ?? ''
+    },
+  })
+  const [draft, setDraft] = useState('')
+  useEffect(() => {
+    if (note.data !== undefined) setDraft(note.data)
+  }, [note.data, week])
+  const save = useMutation({
+    mutationFn: async (content: string) => {
+      const { error } = await supabase.rpc('set_meeting_note', { p_week: week, p_content: content })
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['meeting_note', week] }),
+  })
+  const commit = () => {
+    if (note.data === undefined || draft.trim() === note.data) return
+    save.mutate(draft.trim())
+  }
+  return (
+    <div className="flex flex-col gap-1 px-3 pb-3">
+      <label className="flex items-center gap-2">
+        <span className="shrink-0 text-sm font-semibold">내용</span>
+        <input
+          value={draft}
+          maxLength={200}
+          placeholder="오늘 목장에서 한 것 (예: 빌립보서 11-12과)"
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+          className="h-10 min-w-0 flex-1 rounded-xl border border-navy/10 bg-white px-3 text-sm outline-none placeholder:text-navy/30 focus:border-navy/40"
+        />
+      </label>
+      {save.isError && <Notice>{errorMessage(save.error)}</Notice>}
+      {save.isSuccess && draft.trim() === note.data && <span className="px-1 text-right text-xs text-navy/40">저장했어요.</span>}
     </div>
   )
 }

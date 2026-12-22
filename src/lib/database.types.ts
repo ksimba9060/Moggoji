@@ -124,6 +124,36 @@ export type Database = {
           },
         ]
       }
+      meeting_notes: {
+        Row: {
+          content: string
+          updated_at: string
+          updated_by: string | null
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          updated_at?: string
+          updated_by?: string | null
+          week_start: string
+        }
+        Update: {
+          content?: string
+          updated_at?: string
+          updated_by?: string | null
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_notes_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_contacts: {
         Row: {
           faith: string | null
@@ -704,6 +734,10 @@ export type Database = {
           p_week: string
           p_worship: boolean
         }
+        Returns: undefined
+      }
+      set_meeting_note: {
+        Args: { p_content: string; p_week: string }
         Returns: undefined
       }
       update_my_info: {
