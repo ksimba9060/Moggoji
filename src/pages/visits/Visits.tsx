@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Card, Empty, Field, Notice, PageTitle, Sheet } from '../../components/ui'
+import { Button, Card, Empty, Field, Notice, PageTitle, Sheet } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 import { useMembers, type MemberLite } from '../../lib/prayers'
 import { byAge } from '../../lib/sarangbang'
@@ -41,6 +41,7 @@ export default function Visits() {
   const [to, setTo] = useState('')
   const [page, setPage] = useState(0)
   const [writing, setWriting] = useState(false)
+  const [picking, setPicking] = useState(false)
 
   const all = members.data ?? []
   const byId = useMemo(() => new Map(all.map((m) => [m.id, m])), [all])
@@ -82,6 +83,25 @@ export default function Visits() {
   const countOf = (pred: (v: Visit) => boolean) => done.filter(pred).length
   const plannedCount = (list ?? inRange).filter((v) => v.status === 'planned').length
 
+  // 기간 필터: 글자 크기의 작은 아이콘. 기간을 고르면 아이콘 옆에 그 기간이 표시됩니다.
+  const periodButton = (
+    <button
+      type="button"
+      aria-label={`기간: ${PERIOD_LABEL[period]}`}
+      onClick={() => setPicking(true)}
+      className={`-m-1.5 inline-flex items-center gap-0.5 rounded-full p-1.5 ${period === 'all' ? 'text-navy/55' : 'font-semibold text-navy'}`}
+    >
+      {period !== 'all' && <span>{periodText(period, from, to)}</span>}
+      <Icon name="filter" className="size-[1em]" />
+    </button>
+  )
+
+  function choose(p: Period) {
+    setPeriod(p)
+    setPage(0)
+    if (p !== 'custom') setPicking(false)
+  }
+
   return (
     <>
       <PageTitle>심방 일지</PageTitle>
@@ -107,27 +127,6 @@ export default function Visits() {
               </button>
             ))}
           </div>
-          <select
-            value={period}
-            onChange={(e) => {
-              setPeriod(e.target.value as Period)
-              setPage(0)
-            }}
-            className="h-11 rounded-full border border-navy/10 bg-white px-4 outline-none"
-            aria-label="기간"
-          >
-            <option value="all">전체 기간</option>
-            <option value="1m">1개월</option>
-            <option value="6m">6개월</option>
-            <option value="1y">1년</option>
-            <option value="custom">직접 고르기</option>
-          </select>
-          {period === 'custom' && (
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="부터" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-              <Field label="까지" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-            </div>
-          )}
         </Card>
 
         {visits.isError && <Notice>{errorMessage(visits.error)}</Notice>}
@@ -140,10 +139,13 @@ export default function Visits() {
               <span className="font-display text-lg text-navy">
                 {memberId ? nameOf(memberId) : leaderId ? nameOf(leaderId) : ''}
               </span>
-              <span>
-                {memberId ? '심방' : leaderId ? '심방' : '전체 심방'} 총{' '}
-                <b className="text-navy">{list.filter((v) => v.status === 'done').length}회</b>
-                {plannedCount > 0 && <span className="text-navy/40"> · 예정 {plannedCount}</span>}
+              <span className="flex items-center gap-1">
+                <span>
+                  {memberId ? '심방' : leaderId ? '심방' : '전체 심방'} 총{' '}
+                  <b className="text-navy">{list.filter((v) => v.status === 'done').length}회</b>
+                  {plannedCount > 0 && <span className="text-navy/40"> · 예정 {plannedCount}</span>}
+                </span>
+                {periodButton}
               </span>
             </p>
             {list.length === 0 ? (
@@ -164,20 +166,26 @@ export default function Visits() {
             )}
           </>
         ) : view === 'member' ? (
-          <PeopleGrid
+          <>
+            <p className="-my-1 flex justify-end px-1 text-sm text-navy/55">{periodButton}</p>
+            <PeopleGrid
             people={flock}
             cols={2}
             count={(m) => countOf((v) => v.memberIds.includes(m.id))}
             onPick={(m) => go({ view: 'member', member: m.id }, true)}
-          />
+            />
+          </>
         ) : (
-          <PeopleGrid
+          <>
+            <p className="-my-1 flex justify-end px-1 text-sm text-navy/55">{periodButton}</p>
+            <PeopleGrid
             people={leaders}
             cols={1}
             sub={(m) => m.leader_title ?? '리더'}
             count={(m) => countOf((v) => v.written_by === m.id)}
             onPick={(m) => go({ view: 'leader', leader: m.id }, true)}
-          />
+            />
+          </>
         )}
       </div>
 
@@ -201,8 +209,59 @@ export default function Visits() {
           />
         </Sheet>
       )}
+
+      {picking && (
+        <Sheet onClose={() => setPicking(false)}>
+          <div className="flex flex-col gap-2 p-2">
+            <h2 className="px-1 font-display text-lg">기간</h2>
+            <ul className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-soft">
+              {(Object.keys(PERIOD_LABEL) as Period[]).map((p) => (
+                <li key={p} className="border-b border-navy/5 last:border-b-0">
+                  <button
+                    type="button"
+                    aria-pressed={period === p}
+                    onClick={() => choose(p)}
+                    className={`flex h-12 w-full items-center justify-between px-4 text-left ${period === p ? 'font-semibold' : 'text-navy/70'}`}
+                  >
+                    {PERIOD_LABEL[p]}
+                    {period === p && <span className="size-2 rounded-full bg-navy" aria-hidden="true" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {period === 'custom' && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="부터" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+                  <Field label="까지" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+                </div>
+                <Button onClick={() => setPicking(false)}>적용</Button>
+              </>
+            )}
+          </div>
+        </Sheet>
+      )}
     </>
   )
+}
+
+const PERIOD_LABEL: Record<Period, string> = {
+  all: '전체 기간',
+  '1m': '1개월',
+  '6m': '6개월',
+  '1y': '1년',
+  custom: '직접 고르기',
+}
+
+/** 아이콘 옆 짧은 표시: 6개월 / 26.1.3~27.6.30 */
+function periodText(period: Period, from: string, to: string) {
+  if (period !== 'custom') return PERIOD_LABEL[period]
+  const short = (d: string) => {
+    const [y, m, day] = d.split('-').map(Number)
+    return `${String(y).slice(2)}.${m}.${day}`
+  }
+  if (!from && !to) return '직접 고르기'
+  return `${from ? short(from) : ''}~${to ? short(to) : ''}`
 }
 
 /** 일지 한 칸: 대상 목원, 날짜, 심방한 리더 (누르면 자세히) */
