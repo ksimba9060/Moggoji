@@ -122,15 +122,20 @@ export default function Visits() {
       <PageTitle>심방 일지</PageTitle>
       <div className="flex flex-col">
         {/* 위 탭: 고른 탭만 흰색으로 선명하고, 아래 흰 박스와 이어집니다. 나머지는 흐리게. */}
-        <div className="grid grid-cols-3 overflow-hidden rounded-t-2xl" role="tablist" aria-label="보기">
-          {TABS.map(([key, label]) => (
+        {/* 고른 탭은 더 높이 솟고 위로 그림자가 져서 튀어나와 보입니다. 나머지는 낮고 흐리게. */}
+        <div className="grid grid-cols-3 items-end" role="tablist" aria-label="보기">
+          {TABS.map(([key, label], i) => (
             <button
               key={key}
               type="button"
               role="tab"
               aria-selected={view === key}
               onClick={() => go(key === 'all' ? {} : { view: key })}
-              className={`h-11 text-[15px] transition ${view === key ? 'bg-white font-semibold text-navy' : 'bg-white/45 text-navy/40'}`}
+              className={`text-[15px] transition-all duration-200 ${
+                view === key
+                  ? 'relative z-10 h-12 rounded-t-2xl bg-white font-semibold text-navy shadow-[0_-6px_14px_-6px_rgba(20,30,60,0.25)]'
+                  : `h-10 bg-white/45 text-navy/40 ${i === 0 ? 'rounded-tl-2xl' : ''} ${i === TABS.length - 1 ? 'rounded-tr-2xl' : ''}`
+              }`}
             >
               {label}
             </button>
