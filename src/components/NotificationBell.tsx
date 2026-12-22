@@ -115,7 +115,6 @@ export function NotificationBell() {
               <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${on ? 'left-[1.375rem]' : 'left-0.5'}`} />
             </button>
           </div>
-          <p className="mt-1 text-xs text-navy/45">{busy ? '바꾸는 중…' : on ? '켜짐' : '꺼짐'}</p>
           {state && NOTE[state] && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{NOTE[state]}</p>}
           {state === 'denied' && showGuide && <p className="mt-2 text-xs leading-relaxed text-navy/70">{deniedGuide()}</p>}
           {error && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{error}</p>}
