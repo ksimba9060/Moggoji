@@ -107,7 +107,7 @@ export default function Visits() {
       <PageTitle>심방 일지</PageTitle>
       <div className="flex flex-col gap-4">
         <Card className="flex flex-col gap-3">
-          <div className="grid grid-cols-3 gap-1 rounded-full bg-cream p-1" role="tablist" aria-label="보기">
+          <div className="grid grid-cols-3 border-b border-navy/10" role="tablist" aria-label="보기">
             {(
               [
                 ['all', '전체'],
@@ -121,7 +121,7 @@ export default function Visits() {
                 role="tab"
                 aria-selected={view === key}
                 onClick={() => go(key === 'all' ? {} : { view: key })}
-                className={`h-9 rounded-full text-sm transition ${view === key ? 'bg-white font-semibold shadow-soft' : 'text-navy/55'}`}
+                className={`-mb-px h-10 border-b-2 text-[15px] transition ${view === key ? 'border-navy font-semibold text-navy' : 'border-transparent text-navy/45'}`}
               >
                 {label}
               </button>
