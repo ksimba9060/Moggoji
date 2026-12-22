@@ -3,7 +3,18 @@ import { byAge, type Sarangbang } from '../../lib/sarangbang'
 import type { MemberLite } from '../../lib/prayers'
 
 /** 사랑방 한 칸: 사랑장 이름, 그 밑에 사랑원(나이순). 내 사랑방이면 초록 테두리 */
-export function RoomBox({ room, members, myId }: { room: Sarangbang; members: Map<string, MemberLite>; myId?: string }) {
+export function RoomBox({
+  room,
+  members,
+  myId,
+  flat,
+}: {
+  room: Sarangbang
+  members: Map<string, MemberLite>
+  myId?: string
+  /** 흰 박스 안에 놓일 때: 그림자 대신 얇은 테두리 */
+  flat?: boolean
+}) {
   const mine = !!myId && (room.leader_id === myId || room.memberIds.includes(myId))
   const leader = room.leader_id ? members.get(room.leader_id) : undefined
   const people = room.memberIds
@@ -13,7 +24,7 @@ export function RoomBox({ room, members, myId }: { room: Sarangbang; members: Ma
     .sort(byAge)
 
   return (
-    <section className={`flex flex-col rounded-card bg-white p-4 shadow-soft ${mine ? 'ring-2 ring-green' : ''}`}>
+    <section className={`flex flex-col rounded-card bg-white p-4 ${flat ? 'border border-navy/10' : 'shadow-soft'} ${mine ? 'ring-2 ring-green' : ''}`}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5 border-b border-navy/5 pb-2">
         <span className="font-display text-lg leading-tight">{leader?.display_name ?? '사랑장 미정'}</span>
         <span className="text-xs text-navy/45">사랑장</span>

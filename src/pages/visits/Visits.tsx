@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button, Empty, Field, Notice, PageTitle, Sheet } from '../../components/ui'
 import { Icon } from '../../components/Icon'
+import { Fab, FolderTabs } from '../../components/FolderTabs'
 import { useMembers, type MemberLite } from '../../lib/prayers'
 import { byAge } from '../../lib/sarangbang'
 import { visitRounds, useVisits, type Visit } from '../../lib/visits'
@@ -120,32 +121,7 @@ export default function Visits() {
   return (
     <>
       <PageTitle>심방 일지</PageTitle>
-      <div className="flex flex-col">
-        {/* 위 탭: 고른 탭만 흰색으로 선명하고, 아래 흰 박스와 이어집니다. 나머지는 흐리게. */}
-        {/* 고른 탭은 더 높이 솟고 위로 그림자가 져서 튀어나와 보입니다. 나머지는 낮고 흐리게. */}
-        <div className="grid grid-cols-3 items-end" role="tablist" aria-label="보기">
-          {TABS.map(([key, label], i) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={view === key}
-              onClick={() => go(key === 'all' ? {} : { view: key })}
-              className={`text-[15px] transition-all duration-200 ${
-                view === key
-                  ? 'relative z-10 h-12 rounded-t-2xl bg-white font-semibold text-navy shadow-[0_-6px_14px_-6px_rgba(20,30,60,0.25)]'
-                  : `h-10 bg-white/45 text-navy/40 ${i === 0 ? 'rounded-tl-2xl' : ''} ${i === TABS.length - 1 ? 'rounded-tr-2xl' : ''}`
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div
-          className="flex flex-col gap-3 rounded-b-2xl bg-white p-3 shadow-soft"
-          role="tabpanel"
-        >
+      <FolderTabs tabs={TABS} value={view} onChange={(key) => go(key === 'all' ? {} : { view: key })} label="보기">
           <p className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 pt-1 text-sm text-navy/55">
             {periodButton}
             <span>
@@ -191,18 +167,10 @@ export default function Visits() {
               onPick={(m) => go({ view: 'leader', leader: m.id }, true)}
             />
           )}
-        </div>
-      </div>
+      </FolderTabs>
 
       {/* 연필: 하단바 바로 위 오른쪽 */}
-      <button
-        type="button"
-        aria-label="심방 기록하기"
-        onClick={() => setWriting(true)}
-        className="fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 grid size-14 place-items-center rounded-full bg-navy text-white shadow-lg transition active:scale-95 lg:right-8 lg:bottom-8"
-      >
-        <Icon name="pencil" className="size-6" />
-      </button>
+      <Fab icon="pencil" label="심방 기록하기" onClick={() => setWriting(true)} />
 
       {writing && (
         <Sheet onClose={() => setWriting(false)}>

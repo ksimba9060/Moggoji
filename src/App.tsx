@@ -15,7 +15,6 @@ import EventDetail from './pages/events/EventDetail'
 import Photos from './pages/photos/Photos'
 import SarangbangPage from './pages/sarangbang/Sarangbang'
 import SarangbangManage from './pages/sarangbang/SarangbangManage'
-import SarangTable from './pages/sarangbang/SarangTable'
 import Visits from './pages/visits/Visits'
 import VisitDetail from './pages/visits/VisitDetail'
 import MyPrayers from './pages/prayers/MyPrayers'
@@ -57,7 +56,7 @@ export default function App() {
               <Route path="visits/:id" element={<VisitDetail />} />
               <Route path="events" element={<Navigate to="/events" replace />} />
               <Route path="sarangbang" element={<SarangbangManage />} />
-              <Route path="sarangbang/table" element={<SarangTable />} />
+              <Route path="sarangbang/table" element={<Navigate to="/leader/sarangbang?tab=table" replace />} />
               <Route path="sync" element={<Placeholder title="구글 독스 동기화" accent="mustard" />} />
             </Route>
 

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Card, Empty, Notice, PageTitle } from '../../components/ui'
+import { Empty, Notice } from '../../components/ui'
 import { useMembers } from '../../lib/prayers'
 import { byAge, roundNumbers, useAllRooms, useTerms } from '../../lib/sarangbang'
 import { errorMessage } from '../../lib/supabase'
@@ -15,8 +15,8 @@ const CHIP = [
   'bg-[#e3e5ea] text-[#454c5c]',
 ]
 
-/** 리더: 사랑 구성표 — 목원마다 차수별로 어느 사랑장에게 배정됐는지 한눈에 */
-export default function SarangTable() {
+/** 리더: 사랑 구성표 — 목원마다 차수별로 어느 사랑장에게 배정됐는지 한눈에 (사랑방 편성 화면의 '구성표' 탭 안) */
+export function SarangTableView() {
   const terms = useTerms()
   const members = useMembers()
   const rooms = useAllRooms()
@@ -46,16 +46,13 @@ export default function SarangTable() {
 
   return (
     <>
-      <PageTitle>사랑 구성표</PageTitle>
       {(terms.isError || members.isError || rooms.isError) && <Notice>{errorMessage(terms.error ?? members.error ?? rooms.error)}</Notice>}
       {!view ? (
         <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
       ) : view.cols.length === 0 ? (
-        <Card>
-          <Empty color="green" title="아직 편성 기록이 없어요" />
-        </Card>
+        <Empty color="green" title="아직 편성 기록이 없어요" />
       ) : (
-        <div className="overflow-x-auto rounded-card bg-white shadow-soft">
+        <div className="-mx-3 overflow-x-auto">
           <table className="w-max min-w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-navy/10 text-left text-xs text-navy/50">
