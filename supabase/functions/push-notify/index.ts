@@ -2,6 +2,7 @@
 // push-notify — 매일 정해진 시간에 pg_cron이 불러서 푸시 알림을 보냅니다.
 //
 //  POST { slot: 'morning' | 'night', dry?: boolean, today?: 'YYYY-MM-DD', setup?: boolean }
+//   보낸 알림은 notices(알림함)에도 남아 앱의 종에서 볼 수 있음
 //   - morning (오전 8시): 오늘 심방 예정 / 오늘 생일 / (일요일) 이번 주 생일 / 오늘 일정
 //   - night  (오후 10시): 오늘 예정이던 심방이 아직 '예정'이면 일지 쓰기
 //   - dry: 보내지 않고 보낼 내용만 돌려줌 (today로 날짜 바꿔 시험 가능)
@@ -81,16 +82,23 @@ Deno.serve(async (req) => {
   const slot = body.slot === 'night' ? 'night' : 'morning'
   const today = body.dry && body.today && /^\d{4}-\d{2}-\d{2}$/.test(body.today) ? body.today : todayKST()
 
-  const { data, error } = await admin.rpc('push_due', { p_slot: slot, p_today: today })
+  // 미리 보기: 알림함에 남기지 않고 내용만
+  if (body.dry) {
+    const { data, error } = await admin.rpc('push_due', { p_slot: slot, p_today: today })
+    if (error) return json({ ok: false, error: 'due' }, 500)
+    const items = (data ?? []) as Due[]
+    return json({ ok: true, slot, today, count: items.length, items: items.map(({ title, body, url, member_id }) => ({ member_id, title, body, url })) })
+  }
+
+  // 알림함에 남기고(사람마다 한 번), 구독한 기기에 보낼 목록 받기
+  const { data, error } = await admin.rpc('push_collect', { p_slot: slot, p_today: today })
   if (error) {
-    console.error('push_due', error)
-    return json({ ok: false, error: 'due' }, 500)
+    console.error('push_collect', error)
+    return json({ ok: false, error: 'collect' }, 500)
   }
   const due = (data ?? []) as Due[]
-  if (body.dry) return json({ ok: true, slot, today, count: due.length, items: due.map(({ title, body, url, member_id }) => ({ member_id, title, body, url })) })
 
   webpush.setVapidDetails(APP_URL, vapid.pub, vapid.priv)
-  const sentKeys = new Set<string>()
   let sent = 0
   let gone = 0
   await Promise.all(
@@ -102,7 +110,6 @@ Deno.serve(async (req) => {
           { TTL: 12 * 3600 },
         )
         sent++
-        sentKeys.add(d.log_key)
       } catch (e) {
         const status = (e as { statusCode?: number }).statusCode
         if (status === 404 || status === 410) {
@@ -114,6 +121,5 @@ Deno.serve(async (req) => {
       }
     }),
   )
-  if (sentKeys.size) await admin.rpc('push_mark_sent', { p_keys: [...sentKeys] })
   return json({ ok: true, slot, today, due: due.length, sent, gone })
 })

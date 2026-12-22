@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icon'
-import { disablePush, enablePush, getPushState, type PushState } from '../lib/push'
+import { useNavigate } from 'react-router'
+import { disablePush, enablePush, getPushState, useMarkNoticesRead, useNotices, type PushState } from '../lib/push'
 import { errorMessage } from '../lib/supabase'
 
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -17,7 +18,18 @@ function deniedGuide() {
     : '이 휴대폰에서 알림을 한 번 거절해서, 앱이 다시 물어볼 수 없어요. 주소창 왼쪽 자물쇠(또는 앱 정보) → 알림 → 허용을 누르고 돌아오면 바로 켜져요. 그다음부터는 여기서 껐다 켰다 할 수 있어요.'
 }
 
-/** 오른쪽 위 종: 누르면 알림 켜기/끄기 스위치 */
+/** '방금', '3시간 전', '2일 전', 오래되면 날짜 */
+function ago(iso: string) {
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000
+  if (diff < 60) return '방금'
+  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`
+  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`
+  if (diff < 7 * 86400) return `${Math.floor(diff / 86400)}일 전`
+  const d = new Date(iso)
+  return `${d.getMonth() + 1}월 ${d.getDate()}일`
+}
+
+/** 오른쪽 위 종: 누르면 알림 켜기/끄기 스위치 + 받은 알림 */
 export function NotificationBell() {
   const [state, setState] = useState<PushState | null>(null)
   const [open, setOpen] = useState(false)
@@ -25,6 +37,10 @@ export function NotificationBell() {
   const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const showGuideRef = useRef(false)
+  const navigate = useNavigate()
+  const notices = useNotices()
+  const markRead = useMarkNoticesRead()
+  const unread = (notices.data ?? []).filter((n) => !n.read_at).length
 
   const [showGuide, setShowGuide] = useState(false)
 
@@ -90,17 +106,20 @@ export function NotificationBell() {
     <div ref={box} className="relative">
       <button
         type="button"
-        aria-label={on ? '알림 켜짐' : '알림 꺼짐'}
+        aria-label={unread > 0 ? `알림 ${unread}개` : '알림'}
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open)
+          if (!open && unread > 0) markRead.mutate()
+        }}
         className="relative grid size-10 place-items-center rounded-full text-navy hover:bg-navy/5"
       >
         <Icon name="bell" className="size-6" />
-        {on && <span className="absolute top-2 right-2.5 size-2 rounded-full bg-coral ring-2 ring-cream" aria-hidden="true" />}
+        {unread > 0 && <span className="absolute top-2 right-2.5 size-2 rounded-full bg-coral ring-2 ring-cream" aria-hidden="true" />}
       </button>
 
       {open && (
-        <div className="absolute top-11 right-0 z-40 w-64 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-navy/5">
+        <div className="absolute top-11 right-0 z-40 w-64 overflow-hidden rounded-2xl bg-white p-4 shadow-lg ring-1 ring-navy/5">
           <div className="flex items-center justify-between gap-3">
             <span className="font-display">알림</span>
             <button
@@ -118,6 +137,33 @@ export function NotificationBell() {
           {state && NOTE[state] && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{NOTE[state]}</p>}
           {state === 'denied' && showGuide && <p className="mt-2 text-xs leading-relaxed text-navy/70">{deniedGuide()}</p>}
           {error && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{error}</p>}
+
+          <div className="mt-3 -mx-4 -mb-4 max-h-80 overflow-y-auto border-t border-navy/5">
+            {(notices.data ?? []).length === 0 ? (
+              <p className="px-4 py-6 text-center text-xs text-navy/40">받은 알림이 없어요</p>
+            ) : (
+              <ul className="divide-y divide-navy/5">
+                {notices.data!.map((n) => (
+                  <li key={n.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false)
+                        navigate(n.url)
+                      }}
+                      className={`flex w-full flex-col gap-0.5 px-4 py-3 text-left hover:bg-cream/50 ${n.read_at ? '' : 'bg-coral/5'}`}
+                    >
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="text-sm font-semibold">{n.title}</span>
+                        <span className="shrink-0 text-[11px] text-navy/35">{ago(n.created_at)}</span>
+                      </span>
+                      <span className="text-xs leading-relaxed text-navy/65">{n.body}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       )}
     </div>

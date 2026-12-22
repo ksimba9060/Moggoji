@@ -1,3 +1,4 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
 
 /** 알림 상태: 켜짐 / 꺼짐 / 막힘(기기 설정에서 거부) / 안 됨(이 브라우저·홈 화면 추가 전) */
@@ -60,4 +61,38 @@ export async function disablePush(): Promise<PushState> {
     await sub.unsubscribe()
   }
   return 'off'
+}
+
+// ---------------------------------------------------------------------
+// 받은 알림함
+// ---------------------------------------------------------------------
+
+export type Notice = { id: string; title: string; body: string; url: string; created_at: string; read_at: string | null }
+
+export function useNotices() {
+  return useQuery({
+    queryKey: ['notices'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('notices')
+        .select('id, title, body, url, created_at, read_at')
+        .order('created_at', { ascending: false })
+        .limit(30)
+      if (error) throw error
+      return data as Notice[]
+    },
+    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+  })
+}
+
+export function useMarkNoticesRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('mark_notices_read')
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notices'] }),
+  })
 }

@@ -151,6 +151,51 @@ export type Database = {
         }
         Relationships: []
       }
+      notices: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          log_key: string
+          member_id: string
+          read_at: string | null
+          tag: string | null
+          title: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          log_key: string
+          member_id: string
+          read_at?: string | null
+          tag?: string | null
+          title: string
+          url?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          log_key?: string
+          member_id?: string
+          read_at?: string | null
+          tag?: string | null
+          title?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notices_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       photos: {
         Row: {
           caption: string | null
@@ -525,6 +570,10 @@ export type Database = {
         Args: { p_endpoint: string }
         Returns: undefined
       }
+      mark_notices_read: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
       pin_login_find_auth_user: { Args: { p_email: string }; Returns: string }
       pin_login_link: {
@@ -551,6 +600,20 @@ export type Database = {
           p_pin: string
         }
         Returns: Json
+      }
+      push_collect: {
+        Args: { p_slot: string; p_today: string }
+        Returns: {
+          auth: string
+          body: string
+          endpoint: string
+          log_key: string
+          member_id: string
+          p256dh: string
+          tag: string
+          title: string
+          url: string
+        }[]
       }
       push_drop_subscription: {
         Args: { p_endpoint: string }
