@@ -84,7 +84,7 @@ export default function Visits() {
   const plannedCount = (list ?? inRange).filter((v) => v.status === 'planned').length
 
   // 기간 필터: 왼쪽에 아이콘 + '전체 기간' / '1개월 기간' …, 누르면 기간을 고르는 창
-  // '전체'의 시작: 2027.1.3 (그보다 먼저 쓴 기록이 있거나 아직 그 전이면 더 이른 날짜)
+  // '전체'의 시작: 27.1.3 (그보다 먼저 쓴 기록이 있거나 아직 그 전이면 더 이른 날짜)
   const firstVisit = (visits.data ?? []).reduce((min, v) => (v.visit_date < min ? v.visit_date : min), FIRST_WEEK)
   const allStart = today < firstVisit ? today : firstVisit
   const periodLabel = periodText(period, from, to, allStart, today, range)
@@ -122,7 +122,7 @@ export default function Visits() {
       <PageTitle>심방 일지</PageTitle>
       <div className="flex flex-col">
         {/* 위 탭: 고른 탭만 흰색으로 선명하고, 아래 흰 박스와 이어집니다. 나머지는 흐리게. */}
-        <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="보기">
+        <div className="grid grid-cols-3 overflow-hidden rounded-t-2xl" role="tablist" aria-label="보기">
           {TABS.map(([key, label]) => (
             <button
               key={key}
@@ -130,7 +130,7 @@ export default function Visits() {
               role="tab"
               aria-selected={view === key}
               onClick={() => go(key === 'all' ? {} : { view: key })}
-              className={`h-11 rounded-t-2xl text-[15px] transition ${view === key ? 'bg-white font-semibold text-navy' : 'bg-white/45 text-navy/40'}`}
+              className={`h-11 text-[15px] transition ${view === key ? 'bg-white font-semibold text-navy' : 'bg-white/45 text-navy/40'}`}
             >
               {label}
             </button>
@@ -138,7 +138,7 @@ export default function Visits() {
         </div>
 
         <div
-          className={`flex flex-col gap-3 rounded-b-2xl bg-white p-3 shadow-soft ${view === 'all' ? 'rounded-tr-2xl' : view === 'leader' ? 'rounded-tl-2xl' : 'rounded-t-2xl'}`}
+          className="flex flex-col gap-3 rounded-b-2xl bg-white p-3 shadow-soft"
           role="tabpanel"
         >
           <p className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 pt-1 text-sm text-navy/55">
@@ -253,13 +253,13 @@ const PERIOD_LABEL: Record<Period, string> = {
   custom: '직접 고르기',
 }
 
-/** 2027-01-03 → 2027.1.3 */
+/** 2027-01-03 → 27.1.3 */
 function dotDate(d: string) {
   const [y, m, day] = d.split('-').map(Number)
-  return `${y}.${m}.${day}`
+  return `${String(y).slice(2)}.${m}.${day}`
 }
 
-/** 아이콘 옆 표시: 전체 2027.1.3~2027.3.20 / 최근 1개월 2027.2.20~2027.3.20 / 직접 2027.1.3~2027.2.1 */
+/** 아이콘 옆 표시: 전체 27.1.3~27.3.20 / 최근 1개월 27.2.20~27.3.20 / 직접 27.1.3~27.2.1 */
 function periodText(period: Period, from: string, to: string, allStart: string, today: string, range: string[] | null) {
   if (period === 'all') return `전체 ${dotDate(allStart)}~${dotDate(today)}`
   if (period === 'custom') {
