@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      attendance: {
+        Row: {
+          checked_by: string | null
+          meeting: boolean
+          member_id: string
+          updated_at: string
+          week_start: string
+          worship: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          checked_by?: string | null
+          meeting?: boolean
+          member_id: string
+          updated_at?: string
+          week_start: string
+          worship?: boolean
+        }
+        Update: {
+          checked_by?: string | null
+          meeting?: boolean
+          member_id?: string
+          updated_at?: string
+          week_start?: string
+          worship?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_checked_by_fkey"
+            columns: ["checked_by"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       doc_sync_log: {
         Row: {
           id: number
@@ -653,6 +696,15 @@ export type Database = {
           p_status: string
         }
         Returns: string
+      }
+      set_attendance: {
+        Args: {
+          p_meeting: boolean
+          p_member_id: string
+          p_week: string
+          p_worship: boolean
+        }
+        Returns: undefined
       }
       update_my_info: {
         Args: {

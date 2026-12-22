@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Card, CardTitle, Empty, Field, Notice, PageTitle } from '../../components/ui'
 import { Icon } from '../../components/Icon'
@@ -7,6 +7,9 @@ import { formatPhoneInput, randomTempPin } from '../../lib/auth'
 import { errorMessage, supabase } from '../../lib/supabase'
 import { dateTimeKo, roleLabel, withGisu } from '../../lib/format'
 import type { Database } from '../../lib/database.types'
+import { FolderTabs } from '../../components/FolderTabs'
+import { useToday, weekStartOf } from '../../lib/week'
+import { AttendanceBook, AttendanceChecks, AttendanceHeader, useAttendance, useSetAttendance } from './Attendance'
 
 type Row = Database['public']['Functions']['admin_list_members']['Returns'][number]
 type RoleChoice = 'member' | '목자' | '사랑장'
@@ -41,6 +44,18 @@ export default function Members() {
   })
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin_members'] })
+
+  // 출석: 이번 주일(오늘이 속한 주일)부터
+  const today = useToday()
+  const thisWeek = weekStartOf(today)
+  const [tab, setTab] = useState<'list' | 'book'>('list')
+  const [checking, setChecking] = useState(false)
+  const [week, setWeek] = useState(thisWeek)
+  const att = useAttendance(week, week)
+  const setAtt = useSetAttendance(week)
+  const attOf = (id: string) => att.data?.find((r) => r.member_id === id)
+  const active = (members.data ?? []).filter((m) => m.active)
+
   return (
     <>
       <PageTitle>목원 관리</PageTitle>
@@ -49,24 +64,68 @@ export default function Members() {
 
         <JoinCodeCard />
 
-        <Card className="p-2">
-          {members.isPending && <p className="p-4 text-sm text-navy/50">불러오는 중…</p>}
-          {members.isError && <div className="p-3"><Notice>{errorMessage(members.error)}</Notice></div>}
-          {members.data?.length === 0 && <Empty color="green" title="아직 등록된 목원이 없어요" />}
+        <FolderTabs
+          tabs={[
+            ['list', '목원'],
+            ['book', '출석부'],
+          ] as const}
+          value={tab}
+          onChange={(t) => {
+            setTab(t)
+            setChecking(false)
+          }}
+          label="목원 관리 보기"
+        >
+          {tab === 'list' ? (
+            <>
+              <div className="flex items-center justify-between px-2 pt-1">
+                <span className="text-sm text-navy/55">목원 {active.length}명</span>
+                <Button
+                  size="sm"
+                  variant={checking ? 'primary' : 'outline'}
+                  onClick={() => {
+                    setChecking(!checking)
+                    setOpenId(null)
+                    if (!checking) setWeek(thisWeek)
+                  }}
+                >
+                  {checking ? '완료' : '출석 체크'}
+                </Button>
+              </div>
+              {checking && (
+                <AttendanceHeader
+                  week={week}
+                  onWeek={setWeek}
+                  count={{ worship: (att.data ?? []).filter((r) => r.worship).length, meeting: (att.data ?? []).filter((r) => r.meeting).length }}
+                />
+              )}
+              {setAtt.isError && <Notice>{errorMessage(setAtt.error)}</Notice>}
+              {members.isPending && <p className="p-4 text-sm text-navy/50">불러오는 중…</p>}
+              {members.isError && <Notice>{errorMessage(members.error)}</Notice>}
+              {members.data?.length === 0 && <Empty color="green" title="아직 등록된 목원이 없어요" />}
 
-          <ul className="divide-y divide-navy/5">
-            {members.data?.map((m) => (
-              <MemberRow
-                key={m.id}
-                member={m}
-                open={openId === m.id}
-                onToggle={() => setOpenId(openId === m.id ? null : m.id)}
-                onChanged={refresh}
-                onIssued={setIssued}
-              />
-            ))}
-          </ul>
-        </Card>
+              <ul className="divide-y divide-navy/5">
+                {(checking ? active : members.data)?.map((m) => (
+                  <MemberRow
+                    key={m.id}
+                    member={m}
+                    open={!checking && openId === m.id}
+                    onToggle={() => setOpenId(openId === m.id ? null : m.id)}
+                    onChanged={refresh}
+                    onIssued={setIssued}
+                    checks={
+                      checking ? (
+                        <AttendanceChecks memberId={m.id} label={m.display_name} row={attOf(m.id)} onSet={(v) => setAtt.mutate(v)} />
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </ul>
+            </>
+          ) : (
+            <AttendanceBook people={members.data ?? []} thisWeek={thisWeek} />
+          )}
+        </FolderTabs>
       </div>
     </>
   )
@@ -113,6 +172,7 @@ function randomJoinCode() {
 /** 목장 가입 코드 — 이 코드를 아는 사람만 [목장에 처음 왔어요]에서 등록할 수 있어요 */
 function JoinCodeCard() {
   const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [copied, setCopied] = useState(false)
@@ -159,8 +219,15 @@ function JoinCodeCard() {
   }
 
   return (
-    <Card>
-      <CardTitle accent="mustard">목장 가입 코드</CardTitle>
+    <Card className={open ? '' : 'py-3'}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between text-left">
+        <span className="flex items-center gap-2 font-display text-[17px]">
+          <span className="inline-block size-2.5 rounded-full bg-mustard" aria-hidden="true" />
+          목장 가입 코드
+        </span>
+        <Icon name="chevron" className={`size-4 text-navy/30 transition ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && <div className="mt-4">
       {code.isError && <Notice>{errorMessage(code.error)}</Notice>}
       {!editing ? (
         <>
@@ -211,6 +278,7 @@ function JoinCodeCard() {
           </div>
         </form>
       )}
+      </div>}
     </Card>
   )
 }
@@ -240,19 +308,28 @@ function MemberRow({
   onToggle,
   onChanged,
   onIssued,
+  checks,
 }: {
   member: Row
   open: boolean
   onToggle: () => void
   onChanged: () => void
   onIssued: (i: Issued) => void
+  /** 출석 체크 중이면 오른쪽 > 대신 동그란 체크 */
+  checks?: ReactNode
 }) {
   const { profile } = useAuth()
   const isMe = profile?.id === member.id
 
   return (
     <li className={member.active ? '' : 'opacity-55'}>
-      <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left hover:bg-cream/50">
+      <div
+        role={checks ? undefined : 'button'}
+        tabIndex={checks ? undefined : 0}
+        onClick={checks ? undefined : onToggle}
+        onKeyDown={(e) => !checks && e.key === 'Enter' && onToggle()}
+        className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left ${checks ? '' : 'cursor-pointer hover:bg-cream/50'}`}
+      >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold">{withGisu(member.display_name, member.birthday)}</span>
@@ -262,20 +339,12 @@ function MemberRow({
             {member.active && member.locked_until && <Badge tone="coral">잠김</Badge>}
             {member.active && member.must_change_pin && <Badge tone="mustard">임시 비밀번호</Badge>}
           </div>
-          {(member.phone || member.birthday) && (
-            <p className="mt-0.5 text-xs text-navy/55">
-              {[member.phone, member.birthday && `생년월일 ${member.birthday.replaceAll('-', '.')}`].filter(Boolean).join(' · ')}
-            </p>
-          )}
-          {(member.job || member.hometown || member.faith) && (
-            <p className="mt-0.5 text-xs text-navy/45">{[member.job, member.hometown && `본가 ${member.hometown}`, member.faith].filter(Boolean).join(' · ')}</p>
-          )}
           {member.locked_until && member.active && (
             <p className="mt-0.5 text-xs text-navy/50">{dateTimeKo(member.locked_until)}까지 잠김</p>
           )}
         </div>
-        <Icon name="chevron" className={`size-4 text-navy/30 transition ${open ? 'rotate-90' : ''}`} />
-      </button>
+        {checks ?? <Icon name="chevron" className={`size-4 text-navy/30 transition ${open ? 'rotate-90' : ''}`} />}
+      </div>
       {open && <MemberActions member={member} isMe={isMe} onChanged={onChanged} onIssued={onIssued} />}
     </li>
   )
@@ -363,6 +432,14 @@ function MemberActions({
 
   return (
     <div className="mx-3 mb-3 flex flex-col gap-3 rounded-2xl bg-cream/50 p-4">
+      <dl className="grid grid-cols-[5.5rem_1fr] gap-y-1 text-sm">
+        <dt className="text-navy/45">직업·전공</dt>
+        <dd>{member.job || '—'}</dd>
+        <dt className="text-navy/45">본가</dt>
+        <dd>{member.hometown || '—'}</dd>
+        <dt className="text-navy/45">신앙생활</dt>
+        <dd>{member.faith || '—'}</dd>
+      </dl>
       <Field label="이름" value={name} onChange={(e) => { setName(e.target.value); setSaved(false) }} maxLength={20} />
       <RoleSelect value={role} onChange={(v) => { setRole(v); setSaved(false) }} />
       <Field

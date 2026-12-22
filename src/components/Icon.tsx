@@ -18,6 +18,7 @@ export type IconName =
   | 'table'
   | 'pencil'
   | 'bell'
+  | 'check'
   | 'filter'
 
 const paths: Record<IconName, React.ReactNode> = {
@@ -97,6 +98,7 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   note: <path d="M5 6h14M5 11h14M5 16h9" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   bell: (
     <>
       <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />

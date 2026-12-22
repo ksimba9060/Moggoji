@@ -1,0 +1,219 @@
+import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Icon } from '../../components/Icon'
+import { Notice } from '../../components/ui'
+import { errorMessage, supabase } from '../../lib/supabase'
+import { withGisu } from '../../lib/format'
+import { addWeeks } from '../../lib/week'
+
+export type AttendanceRow = { member_id: string; week_start: string; worship: boolean; meeting: boolean }
+type Person = { id: string; display_name: string; birthday: string | null; active: boolean }
+
+/** 고른 기간(주일 from~to)의 출석 */
+export function useAttendance(from: string, to: string) {
+  return useQuery({
+    queryKey: ['attendance', from, to],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('attendance')
+        .select('member_id, week_start, worship, meeting')
+        .gte('week_start', from)
+        .lte('week_start', to)
+      if (error) throw error
+      return data as AttendanceRow[]
+    },
+  })
+}
+
+/** 체크하자마자 화면에 반영하고 서버에 저장 */
+export function useSetAttendance(week: string) {
+  const qc = useQueryClient()
+  const key = ['attendance', week, week]
+  return useMutation({
+    mutationFn: async (v: { memberId: string; worship: boolean; meeting: boolean }) => {
+      const { error } = await supabase.rpc('set_attendance', {
+        p_member_id: v.memberId,
+        p_week: week,
+        p_worship: v.worship,
+        p_meeting: v.meeting,
+      })
+      if (error) throw error
+    },
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: key })
+      const prev = qc.getQueryData<AttendanceRow[]>(key)
+      qc.setQueryData<AttendanceRow[]>(key, (old) => [
+        ...(old ?? []).filter((r) => r.member_id !== v.memberId),
+        ...(v.worship || v.meeting ? [{ member_id: v.memberId, week_start: week, worship: v.worship, meeting: v.meeting }] : []),
+      ])
+      return { prev }
+    },
+    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(key, ctx.prev),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['attendance'] }),
+  })
+}
+
+/** 동그란 체크 */
+export function CheckCircle({ checked, onClick, label, tone = 'navy' }: { checked: boolean; onClick: () => void; label: string; tone?: 'navy' | 'blue' | 'green' }) {
+  const on = { navy: 'border-navy bg-navy', blue: 'border-blue bg-blue', green: 'border-green bg-green' }[tone]
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation()
+        onClick()
+      }}
+      className={`grid size-7 place-items-center rounded-full border-2 transition active:scale-90 ${checked ? `${on} text-white` : 'border-navy/20 bg-white'}`}
+    >
+      {checked && <Icon name="check" className="size-4 stroke-[3]" />}
+    </button>
+  )
+}
+
+/** 목원 한 줄 오른쪽: 모두 · 예배 · 모임 */
+export function AttendanceChecks({ memberId, label, row, onSet }: { memberId: string; label: string; row?: AttendanceRow; onSet: (v: { memberId: string; worship: boolean; meeting: boolean }) => void }) {
+  const worship = !!row?.worship
+  const meeting = !!row?.meeting
+  const all = worship && meeting
+  return (
+    <div className="flex shrink-0 items-center gap-2.5">
+      <CheckCircle label={`${label} 모두`} checked={all} onClick={() => onSet({ memberId, worship: !all, meeting: !all })} />
+      <CheckCircle label={`${label} 예배`} tone="blue" checked={worship} onClick={() => onSet({ memberId, worship: !worship, meeting })} />
+      <CheckCircle label={`${label} 모임`} tone="green" checked={meeting} onClick={() => onSet({ memberId, worship, meeting: !meeting })} />
+    </div>
+  )
+}
+
+/** 출석 체크할 때 목록 위: 주일 고르기 + 칸 이름 */
+export function AttendanceHeader({ week, onWeek, count }: { week: string; onWeek: (w: string) => void; count: { worship: number; meeting: number } }) {
+  const [y, m, d] = week.split('-').map(Number)
+  return (
+    <div className="flex flex-col gap-2 px-3 pt-1 pb-2">
+      <div className="flex items-center justify-between">
+        <button type="button" aria-label="지난 주일" onClick={() => onWeek(addWeeks(week, -1))} className="grid size-8 place-items-center rounded-full hover:bg-cream">
+          <Icon name="chevron" className="size-4 rotate-180" />
+        </button>
+        <p className="flex flex-col items-center">
+          <span className="font-display">
+            {y}년 {m}월 {d}일 주일
+          </span>
+          <span className="text-xs text-navy/50">
+            예배 {count.worship}명 · 모임 {count.meeting}명
+          </span>
+        </p>
+        <button type="button" aria-label="다음 주일" onClick={() => onWeek(addWeeks(week, 1))} className="grid size-8 place-items-center rounded-full hover:bg-cream">
+          <Icon name="chevron" className="size-4" />
+        </button>
+      </div>
+      <div className="flex justify-end gap-2.5 pr-3 text-center text-[11px] font-semibold text-navy/55">
+        <span className="w-7">모두</span>
+        <span className="w-7 text-blue">예배</span>
+        <span className="w-7 text-[#4f7a2e]">모임</span>
+      </div>
+    </div>
+  )
+}
+
+/** 출석부: 주일마다 예배(파랑)·모임(초록) */
+export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWeek: string }) {
+  const SPAN = 5
+  const [end, setEnd] = useState(thisWeek)
+  const weeks = useMemo(() => Array.from({ length: SPAN }, (_, i) => addWeeks(end, i - SPAN + 1)), [end])
+  const data = useAttendance(weeks[0], weeks[SPAN - 1])
+  const map = useMemo(() => {
+    const m = new Map<string, AttendanceRow>()
+    for (const r of data.data ?? []) m.set(`${r.member_id}|${r.week_start}`, r)
+    return m
+  }, [data.data])
+  const rows = people.filter((p) => p.active)
+  const short = (w: string) => `${Number(w.slice(5, 7))}/${Number(w.slice(8, 10))}`
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between px-1">
+        <button type="button" aria-label="이전" onClick={() => setEnd(addWeeks(end, -SPAN))} className="grid size-8 place-items-center rounded-full hover:bg-cream">
+          <Icon name="chevron" className="size-4 rotate-180" />
+        </button>
+        <span className="flex items-center gap-3 text-xs text-navy/60">
+          <span className="flex items-center gap-1">
+            <span className="size-2.5 rounded-full bg-blue" /> 예배
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="size-2.5 rounded-full bg-green" /> 모임
+          </span>
+        </span>
+        <button
+          type="button"
+          aria-label="다음"
+          disabled={end >= thisWeek}
+          onClick={() => setEnd(addWeeks(end, SPAN) > thisWeek ? thisWeek : addWeeks(end, SPAN))}
+          className="grid size-8 place-items-center rounded-full hover:bg-cream disabled:opacity-25"
+        >
+          <Icon name="chevron" className="size-4" />
+        </button>
+      </div>
+
+      {data.isError && <Notice>{errorMessage(data.error)}</Notice>}
+
+      <div className="overflow-x-auto">
+        <table className="w-max min-w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-navy/10 text-[11px] text-navy/50">
+              <th className="sticky left-0 z-10 bg-white px-2 py-2 text-left font-semibold">이름</th>
+              {weeks.map((w) => (
+                <th key={w} className={`px-1.5 py-2 text-center font-semibold ${w === thisWeek ? 'text-navy' : ''}`}>
+                  {short(w)}
+                </th>
+              ))}
+              <th className="px-2 py-2 text-center font-semibold">합계</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((p) => {
+              let ws = 0
+              let ms = 0
+              return (
+                <tr key={p.id} className="border-b border-navy/5 last:border-0">
+                  <td className="sticky left-0 z-10 bg-white px-2 py-2 font-semibold whitespace-nowrap">{withGisu(p.display_name, p.birthday)}</td>
+                  {weeks.map((w) => {
+                    const r = map.get(`${p.id}|${w}`)
+                    if (r?.worship) ws++
+                    if (r?.meeting) ms++
+                    return (
+                      <td key={w} className="px-1.5 py-2">
+                        <span className="flex justify-center gap-0.5">
+                          <span className={`size-2.5 rounded-full ${r?.worship ? 'bg-blue' : 'bg-navy/10'}`} />
+                          <span className={`size-2.5 rounded-full ${r?.meeting ? 'bg-green' : 'bg-navy/10'}`} />
+                        </span>
+                      </td>
+                    )
+                  })}
+                  <td className="px-2 py-2 text-center text-xs whitespace-nowrap text-navy/60">
+                    <span className="text-blue">{ws}</span> · <span className="text-[#4f7a2e]">{ms}</span>
+                  </td>
+                </tr>
+              )
+            })}
+            <tr className="border-t border-navy/10 text-[11px] text-navy/55">
+              <td className="sticky left-0 z-10 bg-white px-2 py-2 font-semibold">인원</td>
+              {weeks.map((w) => {
+                const list = (data.data ?? []).filter((r) => r.week_start === w)
+                return (
+                  <td key={w} className="px-1.5 py-2 text-center whitespace-nowrap">
+                    <span className="text-blue">{list.filter((r) => r.worship).length}</span>
+                    <span className="text-navy/30">/</span>
+                    <span className="text-[#4f7a2e]">{list.filter((r) => r.meeting).length}</span>
+                  </td>
+                )
+              })}
+              <td />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
