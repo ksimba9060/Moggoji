@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useAuth } from '../../auth/AuthProvider'
-import { Icon } from '../../components/Icon'
 import { dateTimeKo } from '../../lib/format'
 import { Button, Card, Notice, PageTitle } from '../../components/ui'
 import { errorMessage, supabase } from '../../lib/supabase'
@@ -24,7 +23,7 @@ function termFor(terms: Term[], week: string) {
 
 type Group = { title: string; people: MemberLite[] }
 
-/** 구글 독스에 올라갈 그 주 목장 나눔지 — 사랑장별 출석·불참 사유·기도제목 */
+/** 온라인 목장 보고서: 그 주 사랑장별 출석·불참 사유·기도제목 → [업로드]로 구글 문서에 */
 export default function DocsSync() {
   const today = useToday()
   const [week, setWeek] = useState(() => currentWeek(today))
@@ -66,12 +65,10 @@ export default function DocsSync() {
 
   return (
     <>
-      <PageTitle>구글 독스 동기화</PageTitle>
+      <PageTitle>온라인 목장 보고서</PageTitle>
       <WeekNav week={week} onChange={setWeek} />
       <div className="flex flex-col gap-4">
         {error && <Notice>{errorMessage(error)}</Notice>}
-
-        <ConnectionCard />
 
         <Card className="p-2 pt-4">
           <div className="mb-3 flex items-center gap-2 px-3 text-sm">
@@ -91,6 +88,8 @@ export default function DocsSync() {
             </ul>
           </Card>
         ))}
+
+        <UploadButton week={week} />
       </div>
     </>
   )
@@ -111,69 +110,54 @@ function PersonRow({ person, row, checked, prayer }: { person: MemberLite; row?:
   )
 }
 
+
 const GUIDE_URL = 'https://github.com/ksimba9060/Moggoji/blob/main/google-apps-script/README.md'
 
-/** 구글 문서 연결 상태 (접어 두기) — 연결 키는 목자만 복사 */
-function ConnectionCard() {
+/** 맨 아래 [업로드] — 그 주 보고서를 목자 구글 문서에 한 번에 */
+function UploadButton({ week }: { week: string }) {
   const { profile } = useAuth()
   const isShepherd = profile?.leader_title === '목자'
-  const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [keyError, setKeyError] = useState('')
 
-  const state = useQuery({
-    queryKey: ['docs_sync_state'],
-    refetchInterval: 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.from('docs_sync_state').select('last_pull_at, last_ok_at, last_error, last_error_at').maybeSingle()
-      if (error) throw error
-      return data
+  const upload = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke('docs-sync', { body: { action: 'upload', week } })
+      if (error) {
+        // 서버가 보낸 이유 꺼내기
+        let reason = error.message
+        try {
+          const ctx = (error as { context?: Response }).context
+          if (ctx) reason = ((await ctx.json()) as { error?: string }).error ?? reason
+        } catch {
+          /* 그대로 */
+        }
+        throw new Error(reason)
+      }
+      return data as { at: string }
     },
   })
-  const st = state.data
-  const connected = !!st?.last_pull_at
-  const hasError = !!st?.last_error
+  const notConnected = upload.error?.message === 'not_connected'
 
   async function copyKey() {
-    setKeyError('')
-    const { data, error } = await supabase.rpc('admin_docs_sync_key')
-    if (error || !data) return setKeyError(errorMessage(error))
-    await navigator.clipboard.writeText(data)
-    setCopied(true)
+    const { data } = await supabase.rpc('admin_docs_sync_key')
+    if (data) {
+      await navigator.clipboard.writeText(data)
+      setCopied(true)
+    }
   }
 
   return (
-    <Card className={open ? '' : 'py-3'}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 text-left">
-        <span className="flex items-center gap-2 font-display text-[17px]">
-          <span className={`inline-block size-2.5 rounded-full ${hasError ? 'bg-coral' : connected ? 'bg-green' : 'bg-navy/20'}`} aria-hidden="true" />
-          구글 문서 연결
-        </span>
-        <span className="flex items-center gap-2 text-xs text-navy/50">
-          {hasError ? '오류' : connected ? '연결됨' : '연결 전'}
-          <Icon name="chevron" className={`size-4 text-navy/30 transition ${open ? 'rotate-90' : ''}`} />
-        </span>
-      </button>
-      {open && (
-        <div className="mt-4 flex flex-col gap-3 text-sm">
-          {connected ? (
-            <dl className="grid grid-cols-[5.5rem_1fr] gap-y-1">
-              <dt className="text-navy/45">마지막 확인</dt>
-              <dd>{dateTimeKo(st!.last_pull_at!)}</dd>
-              <dt className="text-navy/45">마지막 반영</dt>
-              <dd>{st?.last_ok_at ? dateTimeKo(st.last_ok_at) : '—'}</dd>
-            </dl>
-          ) : (
-            <p className="text-navy/60">앱에 저장한 출석·불참 사유·기도제목·내용이 10분 안에 구글 문서에 들어가요.</p>
-          )}
-          {hasError && (
-            <Notice>
-              {st!.last_error}
-              {st?.last_error_at && <span className="block text-xs opacity-70">{dateTimeKo(st.last_error_at)}</span>}
-            </Notice>
-          )}
+    <div className="flex flex-col items-center gap-2 pt-2 pb-4">
+      <Button className="w-full" disabled={upload.isPending} onClick={() => upload.mutate()}>
+        {upload.isPending ? '올리는 중…' : '업로드'}
+      </Button>
+      {upload.isSuccess && <p className="text-xs text-navy/50">구글 문서에 올렸어요 · {dateTimeKo(upload.data.at)}</p>}
+      {upload.isError && !notConnected && <Notice>{upload.error.message}</Notice>}
+      {notConnected && (
+        <div className="flex flex-col items-center gap-2 text-center">
+          <p className="text-xs text-navy/55">아직 구글 문서와 연결되지 않았어요.</p>
           {isShepherd && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-3">
               <Button size="sm" variant="outline" onClick={() => void copyKey()}>
                 {copied ? '복사했어요' : '연결 키 복사'}
               </Button>
@@ -182,9 +166,8 @@ function ConnectionCard() {
               </a>
             </div>
           )}
-          {keyError && <Notice>{keyError}</Notice>}
         </div>
       )}
-    </Card>
+    </div>
   )
 }

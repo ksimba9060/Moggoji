@@ -26,5 +26,5 @@ export const leaderMenu: NavItem[] = [
   { to: '/leader/visits', label: '심방 일지', icon: 'notebook' },
   { to: '/leader/sarangbang', label: '사랑방 편성', icon: 'people' },
   { to: '/leader/members', label: '목원 관리', icon: 'user' },
-  { to: '/leader/sync', label: '구글 독스 동기화', icon: 'sync' },
+  { to: '/leader/sync', label: '온라인 목장 보고서', icon: 'sync' },
 ]

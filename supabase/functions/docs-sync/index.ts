@@ -1,17 +1,16 @@
 // =====================================================================
-// docs-sync — 구글 Apps Script가 10분마다 불러서 바뀐 주일의 나눔지를 가져갑니다.
+// docs-sync — 온라인 목장 보고서를 목자 구글 문서로 보냅니다.
 //
-//  POST { action: 'pull' }
-//    → { now, weeks: [payload...] }  바뀐 주일(docs_dirty_weeks) 최대 8개, 오래된 것부터
-//  POST { action: 'ack', weeks: ['YYYY-MM-DD', ...], at: <pull 때 받은 now> }
-//    → 문서에 다 쓴 주일 표시를 지움 (그 뒤에 또 바뀐 주일은 남겨 둠)
-//  POST { action: 'error', message }
-//    → 앱의 '구글 독스 동기화' 화면에 오류를 보여 줌
-//  POST { action: 'week', week: 'YYYY-MM-DD' }
-//    → 그 주일 하나 (수동으로 다시 쓰기용)
+// 앱에서 (리더 로그인 필요)
+//  POST { action: 'upload', week: 'YYYY-MM-DD' }
+//    → 그 주일 보고서를 만들어 Apps Script 웹 앱으로 보내고, 문서에 다 쓰면 { ok: true }
+//    → 아직 연결 전이면 409 { error: 'not_connected' }
 //
-// 호출 확인: x-sync-key 헤더가 Vault의 docs_sync_key와 같아야 함 (목자만 앱에서 볼 수 있음)
-// 비밀값은 코드에 없음: 서비스 키는 Supabase가 넣어 주는 환경 변수를 씀.
+// Apps Script에서 (x-sync-key 헤더 = Vault의 docs_sync_key)
+//  POST { action: 'register', url }   setup 때 웹 앱 주소 등록
+//  POST { action: 'week', week }      그 주일 보고서 (손으로 다시 쓰기용)
+//
+// 비밀값은 코드에 없음: 서비스 키는 Supabase 환경 변수, 연결 키·웹 앱 주소는 DB(Vault)에.
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -35,10 +34,16 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, readKey('SUPABASE_SECR
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-sync-key',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } })
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } })
 
 const isWeek = (w: unknown): w is string => typeof w === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w)
+const WEBAPP_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/
 
 async function payload(week: string) {
   const { data, error } = await admin.rpc('docs_week_payload', { p_week: week })
@@ -46,12 +51,51 @@ async function payload(week: string) {
   return data
 }
 
-Deno.serve(async (req) => {
-  if (req.method !== 'POST') return json({ error: 'POST만 받아요.' }, 405)
+async function setState(patch: Record<string, unknown>) {
+  await admin.from('docs_sync_state').update(patch).eq('id', 1)
+}
 
-  const { data: ok, error: keyErr } = await admin.rpc('docs_check_key', { p_key: req.headers.get('x-sync-key') ?? '' })
-  if (keyErr) return json({ error: keyErr.message }, 500)
-  if (!ok) return json({ error: '연결 키가 맞지 않아요.' }, 403)
+/** 앱: 리더가 [업로드] */
+async function upload(req: Request, body: Record<string, unknown>) {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  const { data: user } = await admin.auth.getUser(token)
+  if (!user?.user) return json({ error: '다시 로그인해 주세요.' }, 401)
+  const { data: leader } = await admin.rpc('docs_is_leader', { p_uid: user.user.id })
+  if (!leader) return json({ error: '리더만 할 수 있어요.' }, 403)
+  if (!isWeek(body.week)) return json({ error: '주일 날짜가 필요해요.' }, 400)
+
+  const { data: cfg, error: cfgErr } = await admin.rpc('docs_webapp_config')
+  if (cfgErr) throw cfgErr
+  const { url, key } = (cfg ?? {}) as { url?: string; key?: string }
+  if (!url || !key) return json({ error: 'not_connected' }, 409)
+
+  const week = await payload(body.week)
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key, weeks: [week] }),
+    redirect: 'follow',
+  })
+  let out: { ok?: boolean; error?: string } = {}
+  try {
+    out = JSON.parse(await res.text())
+  } catch {
+    out = { error: `구글 응답을 읽지 못했어요 (${res.status}).` }
+  }
+  const now = new Date().toISOString()
+  if (!out.ok) {
+    const message = out.error ?? `구글 응답 ${res.status}`
+    await setState({ last_error: message, last_error_at: now })
+    return json({ error: message }, 502)
+  }
+  await admin.from('docs_dirty_weeks').delete().eq('week_start', body.week)
+  await setState({ last_ok_at: now, last_error: null, last_error_at: null })
+  return json({ ok: true, at: now })
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (req.method !== 'POST') return json({ error: 'POST만 받아요.' }, 405)
 
   let body: Record<string, unknown> = {}
   try {
@@ -61,44 +105,28 @@ Deno.serve(async (req) => {
   }
 
   try {
+    if (body.action === 'upload') return await upload(req, body)
+
+    // 여기부터는 Apps Script 전용
+    const { data: ok, error: keyErr } = await admin.rpc('docs_check_key', { p_key: req.headers.get('x-sync-key') ?? '' })
+    if (keyErr) throw keyErr
+    if (!ok) return json({ error: '연결 키가 맞지 않아요.' }, 403)
+
     switch (body.action) {
-      case 'pull': {
-        const now = new Date().toISOString()
-        const { data: dirty, error } = await admin
-          .from('docs_dirty_weeks')
-          .select('week_start')
-          .order('week_start')
-          .limit(8)
+      case 'register': {
+        const url = String(body.url ?? '')
+        if (!WEBAPP_RE.test(url)) return json({ error: '웹 앱 주소(…/exec)가 아니에요.' }, 400)
+        const { error } = await admin.rpc('docs_set_webapp', { p_url: url })
         if (error) throw error
-        const weeks = []
-        for (const d of dirty ?? []) weeks.push(await payload(d.week_start))
-        await admin.from('docs_sync_state').update({ last_pull_at: now }).eq('id', 1)
-        return json({ now, weeks })
-      }
-      case 'ack': {
-        const weeks = Array.isArray(body.weeks) ? body.weeks.filter(isWeek) : []
-        const at = typeof body.at === 'string' ? body.at : new Date().toISOString()
-        if (weeks.length) {
-          const { error } = await admin.from('docs_dirty_weeks').delete().in('week_start', weeks).lte('changed_at', at)
-          if (error) throw error
-        }
-        await admin
-          .from('docs_sync_state')
-          .update({ last_ok_at: new Date().toISOString(), last_error: null, last_error_at: null })
-          .eq('id', 1)
-        return json({ ok: true })
-      }
-      case 'error': {
-        const message = String(body.message ?? '알 수 없는 오류').slice(0, 300)
-        await admin.from('docs_sync_state').update({ last_error: message, last_error_at: new Date().toISOString() }).eq('id', 1)
+        await setState({ last_pull_at: new Date().toISOString() })
         return json({ ok: true })
       }
       case 'week': {
         if (!isWeek(body.week)) return json({ error: 'week가 필요해요.' }, 400)
-        return json({ now: new Date().toISOString(), weeks: [await payload(body.week)] })
+        return json({ weeks: [await payload(body.week)] })
       }
       default:
-        return json({ error: 'action은 pull, ack, error, week 중 하나예요.' }, 400)
+        return json({ error: 'action은 upload, register, week 중 하나예요.' }, 400)
     }
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : String(e) }, 500)
