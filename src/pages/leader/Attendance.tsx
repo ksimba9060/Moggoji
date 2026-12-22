@@ -260,9 +260,6 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
           </tbody>
         </table>
       </div>
-      <p className="px-1 text-[11px] leading-relaxed text-navy/45">
-        등급은 최근 6개월 동안 예배·모임 모두 참석한 비율이에요. A 75% 이상 · B 50% 이상 · C 25% 이상 · D 25% 미만 · E 출석 없음
-      </p>
     </div>
   )
 }
