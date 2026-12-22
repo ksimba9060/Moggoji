@@ -3,10 +3,18 @@ import { Icon } from './Icon'
 import { disablePush, enablePush, getPushState, type PushState } from '../lib/push'
 import { errorMessage } from '../lib/supabase'
 
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+
 const NOTE: Partial<Record<PushState, string>> = {
   'needs-install': '아이폰은 사파리에서 홈 화면에 추가한 앱으로 열어야 알림을 켤 수 있어요.',
   unsupported: '이 브라우저에서는 알림을 받을 수 없어요.',
-  denied: '알림이 막혀 있어요. 휴대폰 설정 → 알림에서 이 앱을 허용해 주세요.',
+}
+
+/** 휴대폰이 알림을 막아 둔 경우: 앱이 다시 물어볼 수 없어서 한 번만 직접 허용해야 해요 */
+function deniedGuide() {
+  return isIOS()
+    ? '이 휴대폰에서 알림을 한 번 거절해서, 앱이 다시 물어볼 수 없어요. 설정 → 알림 → 모꼬지 → 알림 허용을 켜고 돌아오면 바로 켜져요. 그다음부터는 여기서 껐다 켰다 할 수 있어요.'
+    : '이 휴대폰에서 알림을 한 번 거절해서, 앱이 다시 물어볼 수 없어요. 주소창 왼쪽 자물쇠(또는 앱 정보) → 알림 → 허용을 누르고 돌아오면 바로 켜져요. 그다음부터는 여기서 껐다 켰다 할 수 있어요.'
 }
 
 /** 오른쪽 위 종: 누르면 알림 켜기/끄기 스위치 */
@@ -16,9 +24,30 @@ export function NotificationBell() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const showGuideRef = useRef(false)
+
+  const [showGuide, setShowGuide] = useState(false)
 
   useEffect(() => {
-    getPushState().then(setState, () => setState('unsupported'))
+    const check = () => {
+      getPushState().then(async (st) => {
+        // 설정에서 허용하고 돌아왔으면, 켜려던 중이었던 것으로 보고 바로 켜기
+        if (st === 'off' && showGuideRef.current && Notification.permission === 'granted') {
+          try {
+            st = await enablePush()
+          } catch {
+            /* 아래 스위치로 다시 */
+          }
+          showGuideRef.current = false
+          setShowGuide(false)
+        }
+        setState(st)
+      }, () => setState('unsupported'))
+    }
+    check()
+    const onVisible = () => document.visibilityState === 'visible' && check()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])
 
   // 바깥을 누르면 닫기
@@ -32,10 +61,20 @@ export function NotificationBell() {
   }, [open])
 
   const on = state === 'on'
-  const blocked = state === 'needs-install' || state === 'unsupported' || state === 'denied'
+  const blocked = state === 'needs-install' || state === 'unsupported'
 
   async function toggle() {
     if (busy || blocked) return
+    if (state === 'denied') {
+      // 다시 확인해 보고(설정에서 바꿨을 수 있어요), 그래도 막혀 있으면 방법 안내
+      const now = await getPushState()
+      if (now === 'denied') {
+        showGuideRef.current = true
+        setShowGuide(true)
+        return
+      }
+      setState(now)
+    }
     setBusy(true)
     setError(null)
     try {
@@ -78,6 +117,7 @@ export function NotificationBell() {
           </div>
           <p className="mt-1 text-xs text-navy/45">{busy ? '바꾸는 중…' : on ? '켜짐' : '꺼짐'}</p>
           {state && NOTE[state] && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{NOTE[state]}</p>}
+          {state === 'denied' && showGuide && <p className="mt-2 text-xs leading-relaxed text-navy/70">{deniedGuide()}</p>}
           {error && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{error}</p>}
         </div>
       )}
