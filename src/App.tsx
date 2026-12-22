@@ -17,6 +17,7 @@ import SarangbangPage from './pages/sarangbang/Sarangbang'
 import SarangbangManage from './pages/sarangbang/SarangbangManage'
 import SarangTable from './pages/sarangbang/SarangTable'
 import Visits from './pages/visits/Visits'
+import VisitDetail from './pages/visits/VisitDetail'
 import MyPrayers from './pages/prayers/MyPrayers'
 import PrayerShare from './pages/prayers/PrayerShare'
 
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="leader" element={<RequireLeader />}>
               <Route path="members" element={<Members />} />
               <Route path="visits" element={<Visits />} />
+              <Route path="visits/:id" element={<VisitDetail />} />
               <Route path="events" element={<Navigate to="/events" replace />} />
               <Route path="sarangbang" element={<SarangbangManage />} />
               <Route path="sarangbang/table" element={<SarangTable />} />

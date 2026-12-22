@@ -379,6 +379,7 @@ export type Database = {
           created_at: string
           id: string
           place: string | null
+          status: string
           updated_at: string
           visit_date: string
           written_by: string
@@ -514,8 +515,8 @@ export type Database = {
           p_content: string
           p_date: string
           p_id: string
-          p_member_ids: string[]
-          p_place: string
+          p_member_id: string
+          p_status: string
         }
         Returns: string
       }
