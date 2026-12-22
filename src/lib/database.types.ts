@@ -390,6 +390,7 @@ export type Database = {
           created_at?: string
           id?: string
           place?: string | null
+          status?: string
           updated_at?: string
           visit_date: string
           written_by?: string
@@ -399,6 +400,7 @@ export type Database = {
           created_at?: string
           id?: string
           place?: string | null
+          status?: string
           updated_at?: string
           visit_date?: string
           written_by?: string
