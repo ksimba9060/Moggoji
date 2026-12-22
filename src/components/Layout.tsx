@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { HeaderSlotContext } from './headerSlot'
 import { Icon } from './Icon'
 import { Logo } from './Logo'
+import { NotificationBell } from './NotificationBell'
 import { bottomTabs, leaderMenu, memberMenu, type NavItem } from './nav'
 import { useAuth } from '../auth/AuthProvider'
 
@@ -16,6 +17,7 @@ export function Layout() {
   // 홈이 아닌 화면은 상단바 로고 자리에 [뒤로 가기 + 페이지 제목]이 들어와요 (PageTitle이 채움)
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   const isHome = pathname === '/'
+  const showBell = isHome || pathname === '/more'
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -42,7 +44,7 @@ export function Layout() {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      <div className="relative min-w-0 flex-1">
         {/* 모바일: 상단바 — 홈은 로고, 나머지는 뒤로 가기 + 페이지 제목 */}
         <header className="sticky top-0 z-20 flex h-14 items-center bg-cream/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
           {isHome ? (
@@ -52,7 +54,18 @@ export function Layout() {
           ) : (
             <div ref={setSlot} className="flex min-w-0 flex-1 items-center gap-1" />
           )}
+          {/* 홈·마이페이지 오른쪽 위: 알림 종 */}
+          {showBell && (
+            <div className="ml-auto -mr-2">
+              <NotificationBell key={pathname} />
+            </div>
+          )}
         </header>
+        {showBell && (
+          <div className="absolute top-6 right-8 z-20 hidden lg:block">
+            <NotificationBell key={pathname} />
+          </div>
+        )}
 
         <main className="mx-auto w-full max-w-3xl px-4 pt-3 pb-28 lg:px-8 lg:pt-10 lg:pb-12">
           <HeaderSlotContext.Provider value={isHome ? null : slot}>

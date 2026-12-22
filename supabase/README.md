@@ -28,3 +28,10 @@
 
 - DB: 새 파일을 `migrations/`에 추가해 적용 (`supabase db push` 또는 대시보드 SQL Editor)
 - 함수: `supabase functions deploy pin-login`
+
+## 푸시 알림
+
+- 기기별 구독: `push_subscriptions` (본인만, `save_push_subscription` / `delete_push_subscription` RPC로만)
+- 발송: Edge Function `push-notify` — pg_cron이 매일 오전 8시(`push-morning`), 오후 10시(`push-night`) 호출
+- 비밀값은 저장소에 없음: 예약 실행 비밀번호와 VAPID 개인 키는 Supabase Vault에만 있고, 둘 다 서버 안에서 만들어졌음
+- 보낼 내용은 `push_due(slot, date)`가 계산: 오늘 심방 예정(쓴 리더) · 밤 10시 아직 예정이면 일지 쓰기 · 일요일에 이번 주 생일 · 생일 당일 · 일정 당일

@@ -236,6 +236,42 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          member_id: string
+          p256dh: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          member_id: string
+          p256dh: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          member_id?: string
+          p256dh?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sarangbang_members: {
         Row: {
           member_id: string
@@ -485,6 +521,10 @@ export type Database = {
         Args: { p_current: string; p_new: string }
         Returns: Json
       }
+      delete_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: undefined
+      }
       my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
       pin_login_find_auth_user: { Args: { p_email: string }; Returns: string }
       pin_login_link: {
@@ -511,6 +551,35 @@ export type Database = {
           p_pin: string
         }
         Returns: Json
+      }
+      push_drop_subscription: {
+        Args: { p_endpoint: string }
+        Returns: undefined
+      }
+      push_due: {
+        Args: { p_slot: string; p_today: string }
+        Returns: {
+          auth: string
+          body: string
+          endpoint: string
+          log_key: string
+          member_id: string
+          p256dh: string
+          tag: string
+          title: string
+          url: string
+        }[]
+      }
+      push_mark_sent: { Args: { p_keys: string[] }; Returns: undefined }
+      push_public_key: { Args: Record<PropertyKey, never>; Returns: string }
+      push_service_config: { Args: Record<PropertyKey, never>; Returns: Json }
+      push_store_vapid: {
+        Args: { p_private: string; p_public: string }
+        Returns: undefined
+      }
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
       }
       save_visit: {
         Args: {

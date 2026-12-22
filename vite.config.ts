@@ -65,6 +65,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          // 푸시 알림 처리 (public/push-sw.js)
+          importScripts: ['push-sw.js'],
           // 글꼴은 한글 조각 파일이 수백 개라 미리 받지 않고, 쓰일 때 캐시합니다(아래 runtimeCaching).
           globPatterns: ['**/*.{js,css,html,svg,png}'],
           runtimeCaching: [
