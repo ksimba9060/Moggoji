@@ -4,7 +4,6 @@ import { Empty, Notice, PageTitle, Sheet } from '../../components/ui'
 import { Fab, FolderTabs } from '../../components/FolderTabs'
 import { useMembers } from '../../lib/prayers'
 import { roundNumbers, useDeleteRound, useSarangbangs, useTerms } from '../../lib/sarangbang'
-import { dateKo } from '../../lib/format'
 import { errorMessage } from '../../lib/supabase'
 import { RoomBox } from './RoomBox'
 import { RoundForm } from './RoundForm'
@@ -36,16 +35,7 @@ export default function SarangbangManage() {
         {tab === 'current' ? (
           <>
             <div className="flex items-center justify-between gap-2 px-1 pt-1">
-              <p className="text-sm text-navy/55">
-                {current ? (
-                  <>
-                    {round ? `${round}차 · ` : ''}
-                    {dateKo(current.start_date, true)}부터
-                  </>
-                ) : (
-                  '현재 편성 없음'
-                )}
-              </p>
+              <p className="text-sm text-navy/55">{!current && '현재 편성 없음'}</p>
               {current && (
                 <div className="-my-1 flex gap-1">
                   <button type="button" onClick={() => setMode('edit')} className="rounded-full px-3 py-1 text-sm text-navy/60 hover:bg-navy/5">
