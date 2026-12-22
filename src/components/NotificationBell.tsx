@@ -100,9 +100,9 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute top-10 right-1 z-40 w-max rounded-xl bg-white px-3 py-2 shadow-lg ring-1 ring-navy/5">
-          <div className="flex items-center justify-between gap-2.5">
-            <span className="font-display text-sm">알림</span>
+        <div className="absolute top-11 right-0 z-40 w-64 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-navy/5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-display">알림</span>
             <button
               type="button"
               role="switch"
@@ -110,14 +110,14 @@ export function NotificationBell() {
               aria-label="알림 받기"
               disabled={busy || blocked || state === null}
               onClick={() => void toggle()}
-              className={`relative h-5 w-9 shrink-0 rounded-full transition disabled:opacity-40 ${on ? 'bg-navy' : 'bg-navy/15'}`}
+              className={`relative h-4 w-7 shrink-0 rounded-full transition disabled:opacity-40 ${on ? 'bg-navy' : 'bg-navy/15'}`}
             >
-              <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${on ? 'left-[1.125rem]' : 'left-0.5'}`} />
+              <span className={`absolute top-0.5 size-3 rounded-full bg-white shadow transition-all ${on ? 'left-3.5' : 'left-0.5'}`} />
             </button>
           </div>
-          {state && NOTE[state] && <p className="mt-1.5 w-52 text-xs leading-relaxed text-[#b5462a]">{NOTE[state]}</p>}
-          {state === 'denied' && showGuide && <p className="mt-1.5 w-52 text-xs leading-relaxed text-navy/70">{deniedGuide()}</p>}
-          {error && <p className="mt-1.5 w-52 text-xs leading-relaxed text-[#b5462a]">{error}</p>}
+          {state && NOTE[state] && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{NOTE[state]}</p>}
+          {state === 'denied' && showGuide && <p className="mt-2 text-xs leading-relaxed text-navy/70">{deniedGuide()}</p>}
+          {error && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{error}</p>}
         </div>
       )}
     </div>
