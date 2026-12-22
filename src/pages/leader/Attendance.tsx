@@ -20,7 +20,7 @@ function GradeBadge({ grade }: { grade?: Grade }) {
   return <span className={`inline-grid size-6 place-items-center rounded-full font-display text-xs ${gradeColor[grade]}`}>{grade}</span>
 }
 
-export type AttendanceRow = { member_id: string; week_start: string; worship: boolean; meeting: boolean }
+export type AttendanceRow = { member_id: string; week_start: string; worship: boolean; meeting: boolean; absence_reason?: string | null }
 type Person = { id: string; display_name: string; birthday: string | null; active: boolean; created_at?: string | null }
 
 /** 고른 기간(주일 from~to)의 출석 */
@@ -30,7 +30,7 @@ export function useAttendance(from: string, to: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('attendance')
-        .select('member_id, week_start, worship, meeting')
+        .select('member_id, week_start, worship, meeting, absence_reason')
         .gte('week_start', from)
         .lte('week_start', to)
       if (error) throw error
@@ -56,15 +56,46 @@ export function useSetAttendance(week: string) {
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: key })
       const prev = qc.getQueryData<AttendanceRow[]>(key)
+      const was = prev?.find((r) => r.member_id === v.memberId)
+      const reason = v.worship !== v.meeting ? (was?.absence_reason ?? null) : null
       qc.setQueryData<AttendanceRow[]>(key, (old) => [
         ...(old ?? []).filter((r) => r.member_id !== v.memberId),
-        ...(v.worship || v.meeting ? [{ member_id: v.memberId, week_start: week, worship: v.worship, meeting: v.meeting }] : []),
+        ...(v.worship || v.meeting ? [{ member_id: v.memberId, week_start: week, worship: v.worship, meeting: v.meeting, absence_reason: reason }] : []),
       ])
       return { prev }
     },
     onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(key, ctx.prev),
     onSettled: () => qc.invalidateQueries({ queryKey: ['attendance'] }),
   })
+}
+
+/** 예배·모임 중 하나만 왔을 때 불참 사유 (30자) — 칸에서 나가면 저장 */
+export function AbsenceReason({ memberId, week, value }: { memberId: string; week: string; value: string }) {
+  const qc = useQueryClient()
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  const save = useMutation({
+    mutationFn: async (reason: string) => {
+      const { error } = await supabase.rpc('set_absence_reason', { p_member_id: memberId, p_week: week, p_reason: reason })
+      if (error) throw error
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['attendance'] }),
+  })
+  return (
+    <div className="px-3 pb-3">
+      <input
+        value={draft}
+        maxLength={30}
+        placeholder="불참 사유"
+        aria-label="불참 사유"
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => draft.trim() !== value && save.mutate(draft.trim())}
+        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+        className="h-9 w-full rounded-xl border border-navy/10 bg-white px-3 text-sm outline-none placeholder:text-navy/30 focus:border-navy/40"
+      />
+      {save.isError && <p className="mt-1 text-xs text-coral">{errorMessage(save.error)}</p>}
+    </div>
+  )
 }
 
 /** 동그란 체크 */

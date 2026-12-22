@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       attendance: {
         Row: {
+          absence_reason: string | null
           checked_by: string | null
           meeting: boolean
           member_id: string
@@ -25,6 +26,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          absence_reason?: string | null
           checked_by?: string | null
           meeting?: boolean
           member_id: string
@@ -33,6 +35,7 @@ export type Database = {
           worship?: boolean
         }
         Update: {
+          absence_reason?: string | null
           checked_by?: string | null
           meeting?: boolean
           member_id?: string
@@ -726,6 +729,10 @@ export type Database = {
           p_status: string
         }
         Returns: string
+      }
+      set_absence_reason: {
+        Args: { p_member_id: string; p_reason: string; p_week: string }
+        Returns: undefined
       }
       set_attendance: {
         Args: {

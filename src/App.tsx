@@ -7,7 +7,6 @@ import Join from './pages/Join'
 import ChangePin from './pages/ChangePin'
 import More from './pages/More'
 import Settings from './pages/Settings'
-import Placeholder from './pages/Placeholder'
 import Members from './pages/leader/Members'
 import Prayers from './pages/prayers/Prayers'
 import Events from './pages/events/Events'
@@ -19,6 +18,7 @@ import Visits from './pages/visits/Visits'
 import VisitDetail from './pages/visits/VisitDetail'
 import MyPrayers from './pages/prayers/MyPrayers'
 import PrayerShare from './pages/prayers/PrayerShare'
+import DocsSync from './pages/leader/DocsSync'
 
 // GitHub Pages는 서버 라우팅을 지원하지 않으므로 HashRouter(/#/prayers)를 씁니다.
 export default function App() {
@@ -57,7 +57,7 @@ export default function App() {
               <Route path="events" element={<Navigate to="/events" replace />} />
               <Route path="sarangbang" element={<SarangbangManage />} />
               <Route path="sarangbang/table" element={<Navigate to="/leader/sarangbang?tab=table" replace />} />
-              <Route path="sync" element={<Placeholder title="구글 독스 동기화" accent="mustard" />} />
+              <Route path="sync" element={<DocsSync />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

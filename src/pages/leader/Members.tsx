@@ -9,7 +9,7 @@ import { dateTimeKo, roleLabel, withGisu } from '../../lib/format'
 import type { Database } from '../../lib/database.types'
 import { FolderTabs } from '../../components/FolderTabs'
 import { FIRST_WEEK, useToday, weekStartOf } from '../../lib/week'
-import { AttendanceBook, AttendanceChecks, AttendanceColumns, AttendanceHeader, MeetingNote, useAttendance, useSetAttendance } from './Attendance'
+import { AbsenceReason, AttendanceBook, AttendanceChecks, AttendanceColumns, AttendanceHeader, useAttendance, useSetAttendance } from './Attendance'
 
 type Row = Database['public']['Functions']['admin_list_members']['Returns'][number]
 type RoleChoice = 'member' | '목자' | '사랑장'
@@ -105,7 +105,6 @@ export default function Members() {
               {members.isError && <Notice>{errorMessage(members.error)}</Notice>}
               {members.data?.length === 0 && <Empty color="green" title="아직 등록된 목원이 없어요" />}
 
-              {checking && <MeetingNote key={week} week={week} />}
               {checking && <AttendanceColumns />}
               <ul className="divide-y divide-navy/5">
                 {(checking ? active : members.data)?.map((m) => (
@@ -119,6 +118,11 @@ export default function Members() {
                     checks={
                       checking ? (
                         <AttendanceChecks memberId={m.id} label={m.display_name} row={attOf(m.id)} onSet={(v) => setAtt.mutate(v)} />
+                      ) : undefined
+                    }
+                    below={
+                      checking && attOf(m.id) && attOf(m.id)!.worship !== attOf(m.id)!.meeting ? (
+                        <AbsenceReason memberId={m.id} week={week} value={attOf(m.id)!.absence_reason ?? ''} />
                       ) : undefined
                     }
                   />
@@ -312,6 +316,7 @@ function MemberRow({
   onChanged,
   onIssued,
   checks,
+  below,
 }: {
   member: Row
   open: boolean
@@ -320,6 +325,8 @@ function MemberRow({
   onIssued: (i: Issued) => void
   /** 출석 체크 중이면 오른쪽 > 대신 동그란 체크 */
   checks?: ReactNode
+  /** 줄 아래 덧붙이는 칸 (불참 사유) */
+  below?: ReactNode
 }) {
   const { profile } = useAuth()
   const isMe = profile?.id === member.id
@@ -348,6 +355,7 @@ function MemberRow({
         </div>
         {checks ?? <Icon name="chevron" className={`size-4 text-navy/30 transition ${open ? 'rotate-90' : ''}`} />}
       </div>
+      {below}
       {open && <MemberActions member={member} isMe={isMe} onChanged={onChanged} onIssued={onIssued} />}
     </li>
   )
