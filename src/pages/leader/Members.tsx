@@ -8,7 +8,7 @@ import { errorMessage, supabase } from '../../lib/supabase'
 import { dateTimeKo, roleLabel, withGisu } from '../../lib/format'
 import type { Database } from '../../lib/database.types'
 import { FolderTabs } from '../../components/FolderTabs'
-import { useToday, weekStartOf } from '../../lib/week'
+import { FIRST_WEEK, useToday, weekStartOf } from '../../lib/week'
 import { AttendanceBook, AttendanceChecks, AttendanceColumns, AttendanceHeader, useAttendance, useSetAttendance } from './Attendance'
 
 type Row = Database['public']['Functions']['admin_list_members']['Returns'][number]
@@ -47,7 +47,8 @@ export default function Members() {
 
   // 출석: 이번 주일(오늘이 속한 주일)부터
   const today = useToday()
-  const thisWeek = weekStartOf(today)
+  // 출석은 2027년 첫 주일부터
+  const thisWeek = weekStartOf(today) < FIRST_WEEK ? FIRST_WEEK : weekStartOf(today)
   const [tab, setTab] = useState<'list' | 'book'>('list')
   const [checking, setChecking] = useState(false)
   const [week, setWeek] = useState(thisWeek)

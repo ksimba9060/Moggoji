@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '../../components/Icon'
 import { Notice } from '../../components/ui'
 import { errorMessage, supabase } from '../../lib/supabase'
-import { addWeeks, weekStartOf } from '../../lib/week'
+import { FIRST_WEEK, LAST_WEEK, addWeeks, weekStartOf } from '../../lib/week'
 
 type Grade = 'A' | 'B' | 'C' | 'D' | 'E'
 
@@ -107,7 +107,7 @@ export function AttendanceHeader({ week, onWeek, count }: { week: string; onWeek
   return (
     <div className="px-3 pt-1">
       <div className="flex items-center justify-between">
-        <button type="button" aria-label="지난 주일" onClick={() => onWeek(addWeeks(week, -1))} className="grid size-8 place-items-center rounded-full hover:bg-cream">
+        <button type="button" aria-label="지난 주일" disabled={week <= FIRST_WEEK} onClick={() => onWeek(addWeeks(week, -1))} className="grid size-8 place-items-center rounded-full hover:bg-cream disabled:opacity-25">
           <Icon name="chevron" className="size-4 rotate-180" />
         </button>
         <p className="flex flex-col items-center">
@@ -118,7 +118,7 @@ export function AttendanceHeader({ week, onWeek, count }: { week: string; onWeek
             예배 {count.worship}명 · 모임 {count.meeting}명
           </span>
         </p>
-        <button type="button" aria-label="다음 주일" onClick={() => onWeek(addWeeks(week, 1))} className="grid size-8 place-items-center rounded-full hover:bg-cream">
+        <button type="button" aria-label="다음 주일" disabled={week >= LAST_WEEK} onClick={() => onWeek(addWeeks(week, 1))} className="grid size-8 place-items-center rounded-full hover:bg-cream disabled:opacity-25">
           <Icon name="chevron" className="size-4" />
         </button>
       </div>
@@ -140,7 +140,10 @@ export function AttendanceColumns() {
 /** 출석부: 주일마다 예배(파랑)·모임(초록) */
 export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWeek: string }) {
   const SPAN = 5
-  const [end, setEnd] = useState(thisWeek)
+  // 2027년 첫 주일 이전은 보여 주지 않음
+  const minEnd = addWeeks(FIRST_WEEK, SPAN - 1)
+  const latest = thisWeek < minEnd ? minEnd : thisWeek
+  const [end, setEnd] = useState(latest)
   const weeks = useMemo(() => Array.from({ length: SPAN }, (_, i) => addWeeks(end, i - SPAN + 1)), [end])
   const data = useAttendance(weeks[0], weeks[SPAN - 1])
   const map = useMemo(() => {
@@ -151,7 +154,7 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
   const rows = people.filter((p) => p.active)
 
   // 등급: 최근 6개월(26주) 중 출석 체크를 한 주일 기준, 예배+모임 모두 온 비율
-  const sixStart = addWeeks(thisWeek, -25)
+  const sixStart = addWeeks(thisWeek, -25) < FIRST_WEEK ? FIRST_WEEK : addWeeks(thisWeek, -25)
   const six = useAttendance(sixStart, thisWeek)
   const grades = useMemo(() => {
     const checkedWeeks = [...new Set((six.data ?? []).map((r) => r.week_start))]
@@ -175,7 +178,13 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between px-1">
-        <button type="button" aria-label="이전" onClick={() => setEnd(addWeeks(end, -SPAN))} className="grid size-8 place-items-center rounded-full hover:bg-cream">
+        <button
+          type="button"
+          aria-label="이전"
+          disabled={end <= minEnd}
+          onClick={() => setEnd(addWeeks(end, -SPAN) < minEnd ? minEnd : addWeeks(end, -SPAN))}
+          className="grid size-8 place-items-center rounded-full hover:bg-cream disabled:opacity-25"
+        >
           <Icon name="chevron" className="size-4 rotate-180" />
         </button>
         <span className="flex items-center gap-3 text-xs text-navy/60">
@@ -189,8 +198,8 @@ export function AttendanceBook({ people, thisWeek }: { people: Person[]; thisWee
         <button
           type="button"
           aria-label="다음"
-          disabled={end >= thisWeek}
-          onClick={() => setEnd(addWeeks(end, SPAN) > thisWeek ? thisWeek : addWeeks(end, SPAN))}
+          disabled={end >= latest}
+          onClick={() => setEnd(addWeeks(end, SPAN) > latest ? latest : addWeeks(end, SPAN))}
           className="grid size-8 place-items-center rounded-full hover:bg-cream disabled:opacity-25"
         >
           <Icon name="chevron" className="size-4" />
