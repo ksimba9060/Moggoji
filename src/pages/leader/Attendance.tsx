@@ -57,10 +57,12 @@ export function useSetAttendance(week: string) {
       await qc.cancelQueries({ queryKey: key })
       const prev = qc.getQueryData<AttendanceRow[]>(key)
       const was = prev?.find((r) => r.member_id === v.memberId)
-      const reason = v.worship !== v.meeting ? (was?.absence_reason ?? null) : null
+      // 둘 다 오면 사유 없음 / 둘 다 안 오면 사유가 있을 때만 줄을 남김
+      const reason = v.worship && v.meeting ? null : (was?.absence_reason ?? null)
+      const keep = v.worship || v.meeting || !!reason
       qc.setQueryData<AttendanceRow[]>(key, (old) => [
         ...(old ?? []).filter((r) => r.member_id !== v.memberId),
-        ...(v.worship || v.meeting ? [{ member_id: v.memberId, week_start: week, worship: v.worship, meeting: v.meeting, absence_reason: reason }] : []),
+        ...(keep ? [{ member_id: v.memberId, week_start: week, worship: v.worship, meeting: v.meeting, absence_reason: reason }] : []),
       ])
       return { prev }
     },
@@ -69,7 +71,7 @@ export function useSetAttendance(week: string) {
   })
 }
 
-/** 예배·모임 중 하나만 왔을 때 불참 사유 (30자) — 칸에서 나가면 저장 */
+/** 불참 사유 (30자) — 모두 온 사람 말고는 늘 보임, 칸에서 나가면 저장 */
 export function AbsenceReason({ memberId, week, value }: { memberId: string; week: string; value: string }) {
   const qc = useQueryClient()
   const [draft, setDraft] = useState(value)

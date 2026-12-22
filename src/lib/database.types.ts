@@ -85,6 +85,47 @@ export type Database = {
         }
         Relationships: []
       }
+      docs_dirty_weeks: {
+        Row: {
+          changed_at: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          week_start: string
+        }
+        Update: {
+          changed_at?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
+      docs_sync_state: {
+        Row: {
+          id: number
+          last_error: string | null
+          last_error_at: string | null
+          last_ok_at: string | null
+          last_pull_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          last_error?: string | null
+          last_error_at?: string | null
+          last_ok_at?: string | null
+          last_pull_at?: string | null
+        }
+        Update: {
+          id?: number
+          last_error?: string | null
+          last_error_at?: string | null
+          last_ok_at?: string | null
+          last_pull_at?: string | null
+        }
+        Relationships: []
+      }
       events: {
         Row: {
           created_at: string
@@ -592,6 +633,7 @@ export type Database = {
       }
       admin_delete_member: { Args: { p_member_id: string }; Returns: undefined }
       admin_delete_round: { Args: { p_term: string }; Returns: undefined }
+      admin_docs_sync_key: { Args: Record<PropertyKey, never>; Returns: string }
       admin_get_join_code: { Args: Record<PropertyKey, never>; Returns: string }
       admin_list_members: {
         Args: Record<PropertyKey, never>
@@ -646,6 +688,8 @@ export type Database = {
         Args: { p_endpoint: string }
         Returns: undefined
       }
+      docs_check_key: { Args: { p_key: string }; Returns: boolean }
+      docs_week_payload: { Args: { p_week: string }; Returns: Json }
       mark_notices_read: {
         Args: Record<PropertyKey, never>
         Returns: undefined

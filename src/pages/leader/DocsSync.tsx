@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Card, Notice, PageTitle } from '../../components/ui'
-import { errorMessage } from '../../lib/supabase'
+import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '../../auth/AuthProvider'
+import { Icon } from '../../components/Icon'
+import { dateTimeKo } from '../../lib/format'
+import { Button, Card, Notice, PageTitle } from '../../components/ui'
+import { errorMessage, supabase } from '../../lib/supabase'
 import { currentWeek, useToday } from '../../lib/week'
 import { useMembers, useWeekPrayers, type MemberLite } from '../../lib/prayers'
 import { byAge, useAllRooms, useTerms, type Term } from '../../lib/sarangbang'
@@ -67,6 +71,8 @@ export default function DocsSync() {
       <div className="flex flex-col gap-4">
         {error && <Notice>{errorMessage(error)}</Notice>}
 
+        <ConnectionCard />
+
         <Card className="p-2 pt-4">
           <div className="mb-3 flex items-center gap-2 px-3 text-sm">
             <span className="w-8 shrink-0 font-semibold">목자</span>
@@ -102,5 +108,83 @@ function PersonRow({ person, row, checked, prayer }: { person: MemberLite; row?:
       {row?.absence_reason && <p className="text-xs text-navy/55">불참 사유 · {row.absence_reason}</p>}
       {prayer && <p className="text-sm leading-relaxed whitespace-pre-line text-navy/75">{prayer}</p>}
     </li>
+  )
+}
+
+const GUIDE_URL = 'https://github.com/ksimba9060/Moggoji/blob/main/google-apps-script/README.md'
+
+/** 구글 문서 연결 상태 (접어 두기) — 연결 키는 목자만 복사 */
+function ConnectionCard() {
+  const { profile } = useAuth()
+  const isShepherd = profile?.leader_title === '목자'
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [keyError, setKeyError] = useState('')
+
+  const state = useQuery({
+    queryKey: ['docs_sync_state'],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('docs_sync_state').select('last_pull_at, last_ok_at, last_error, last_error_at').maybeSingle()
+      if (error) throw error
+      return data
+    },
+  })
+  const st = state.data
+  const connected = !!st?.last_pull_at
+  const hasError = !!st?.last_error
+
+  async function copyKey() {
+    setKeyError('')
+    const { data, error } = await supabase.rpc('admin_docs_sync_key')
+    if (error || !data) return setKeyError(errorMessage(error))
+    await navigator.clipboard.writeText(data)
+    setCopied(true)
+  }
+
+  return (
+    <Card className={open ? '' : 'py-3'}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-2 text-left">
+        <span className="flex items-center gap-2 font-display text-[17px]">
+          <span className={`inline-block size-2.5 rounded-full ${hasError ? 'bg-coral' : connected ? 'bg-green' : 'bg-navy/20'}`} aria-hidden="true" />
+          구글 문서 연결
+        </span>
+        <span className="flex items-center gap-2 text-xs text-navy/50">
+          {hasError ? '오류' : connected ? '연결됨' : '연결 전'}
+          <Icon name="chevron" className={`size-4 text-navy/30 transition ${open ? 'rotate-90' : ''}`} />
+        </span>
+      </button>
+      {open && (
+        <div className="mt-4 flex flex-col gap-3 text-sm">
+          {connected ? (
+            <dl className="grid grid-cols-[5.5rem_1fr] gap-y-1">
+              <dt className="text-navy/45">마지막 확인</dt>
+              <dd>{dateTimeKo(st!.last_pull_at!)}</dd>
+              <dt className="text-navy/45">마지막 반영</dt>
+              <dd>{st?.last_ok_at ? dateTimeKo(st.last_ok_at) : '—'}</dd>
+            </dl>
+          ) : (
+            <p className="text-navy/60">앱에 저장한 출석·불참 사유·기도제목·내용이 10분 안에 구글 문서에 들어가요.</p>
+          )}
+          {hasError && (
+            <Notice>
+              {st!.last_error}
+              {st?.last_error_at && <span className="block text-xs opacity-70">{dateTimeKo(st.last_error_at)}</span>}
+            </Notice>
+          )}
+          {isShepherd && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => void copyKey()}>
+                {copied ? '복사했어요' : '연결 키 복사'}
+              </Button>
+              <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="text-xs text-navy/55 underline underline-offset-2">
+                설치 방법
+              </a>
+            </div>
+          )}
+          {keyError && <Notice>{keyError}</Notice>}
+        </div>
+      )}
+    </Card>
   )
 }

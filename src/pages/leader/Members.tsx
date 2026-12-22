@@ -121,8 +121,8 @@ export default function Members() {
                       ) : undefined
                     }
                     below={
-                      checking && attOf(m.id) && attOf(m.id)!.worship !== attOf(m.id)!.meeting ? (
-                        <AbsenceReason memberId={m.id} week={week} value={attOf(m.id)!.absence_reason ?? ''} />
+                      checking && !(attOf(m.id)?.worship && attOf(m.id)?.meeting) ? (
+                        <AbsenceReason memberId={m.id} week={week} value={attOf(m.id)?.absence_reason ?? ''} />
                       ) : undefined
                     }
                   />
