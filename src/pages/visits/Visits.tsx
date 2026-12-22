@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Button, Card, Empty, Field, Notice, PageTitle, Sheet } from '../../components/ui'
+import { Button, Empty, Field, Notice, PageTitle, Sheet } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 import { useMembers, type MemberLite } from '../../lib/prayers'
 import { byAge } from '../../lib/sarangbang'
@@ -83,16 +83,16 @@ export default function Visits() {
   const countOf = (pred: (v: Visit) => boolean) => done.filter(pred).length
   const plannedCount = (list ?? inRange).filter((v) => v.status === 'planned').length
 
-  // 기간 필터: 글자 크기의 작은 아이콘. 기간을 고르면 아이콘 옆에 그 기간이 표시됩니다.
+  // 기간 필터: 왼쪽에 아이콘 + '전체 기간' / '1개월 기간' …, 누르면 기간을 고르는 창
   const periodButton = (
     <button
       type="button"
-      aria-label={`기간: ${PERIOD_LABEL[period]}`}
+      aria-label={`기간 바꾸기: ${periodText(period, from, to)}`}
       onClick={() => setPicking(true)}
-      className={`-m-1.5 inline-flex items-center gap-0.5 rounded-full p-1.5 ${period === 'all' ? 'text-navy/55' : 'font-semibold text-navy'}`}
+      className={`-m-1.5 inline-flex items-center gap-1 rounded-full p-1.5 ${period === 'all' ? 'text-navy/55' : 'font-semibold text-navy'}`}
     >
-      {period !== 'all' && <span>{periodText(period, from, to)}</span>}
-      <Icon name="filter" className="size-[1em]" />
+      <Icon name="filter" className="size-[1.1em]" />
+      <span>{periodText(period, from, to)}</span>
     </button>
   )
 
@@ -102,56 +102,57 @@ export default function Visits() {
     if (p !== 'custom') setPicking(false)
   }
 
+  const pickedName = memberId ? nameOf(memberId) : leaderId ? nameOf(leaderId) : ''
+  // 지금 보이는 범위의 완료된 심방 수 (전체·목원·리더 화면 모두)
+  const doneCount = (list ?? done).filter((v) => v.status === 'done').length
+
+  const TABS = [
+    ['all', '전체'],
+    ['member', '목원별'],
+    ['leader', '리더별'],
+  ] as const
+
   return (
     <>
       <PageTitle>심방 일지</PageTitle>
-      <div className="flex flex-col gap-4">
-        <Card className="flex flex-col gap-3">
-          <div className="grid grid-cols-3 border-b border-navy/10" role="tablist" aria-label="보기">
-            {(
-              [
-                ['all', '전체'],
-                ['member', '목원별'],
-                ['leader', '리더별'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={view === key}
-                onClick={() => go(key === 'all' ? {} : { view: key })}
-                className={`-mb-px h-10 border-b-2 text-[15px] transition ${view === key ? 'border-navy font-semibold text-navy' : 'border-transparent text-navy/45'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </Card>
+      <div className="flex flex-col">
+        {/* 위 탭: 고른 탭만 흰색으로 선명하고, 아래 흰 박스와 이어집니다. 나머지는 흐리게. */}
+        <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="보기">
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              onClick={() => go(key === 'all' ? {} : { view: key })}
+              className={`h-11 rounded-t-2xl text-[15px] transition ${view === key ? 'bg-white font-semibold text-navy' : 'bg-white/45 text-navy/40'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-        {visits.isError && <Notice>{errorMessage(visits.error)}</Notice>}
+        <div
+          className={`flex flex-col gap-3 rounded-b-2xl bg-white p-3 shadow-soft ${view === 'all' ? 'rounded-tr-2xl' : view === 'leader' ? 'rounded-tl-2xl' : 'rounded-t-2xl'}`}
+          role="tabpanel"
+        >
+          <p className="flex items-center justify-between gap-2 px-1 pt-1 text-sm text-navy/55">
+            {periodButton}
+            <span>
+              {pickedName ? '심방' : '전체 심방'} 총 <b className="text-navy">{doneCount}회</b>
+              {list && plannedCount > 0 && <span className="text-navy/40"> · 예정 {plannedCount}</span>}
+            </span>
+          </p>
 
-        {visits.isPending || members.isPending ? (
-          <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
-        ) : list ? (
-          <>
-            <p className="-my-1 flex items-baseline justify-between gap-2 px-1 text-sm text-navy/55">
-              <span className="font-display text-lg text-navy">
-                {memberId ? nameOf(memberId) : leaderId ? nameOf(leaderId) : ''}
-              </span>
-              <span className="flex items-center gap-1">
-                <span>
-                  {memberId ? '심방' : leaderId ? '심방' : '전체 심방'} 총{' '}
-                  <b className="text-navy">{list.filter((v) => v.status === 'done').length}회</b>
-                  {plannedCount > 0 && <span className="text-navy/40"> · 예정 {plannedCount}</span>}
-                </span>
-                {periodButton}
-              </span>
-            </p>
-            {list.length === 0 ? (
-              <Card>
-                <Empty color="coral" title="심방 기록이 없어요" />
-              </Card>
+          {pickedName && <h2 className="px-1 font-display text-lg leading-tight">{pickedName}</h2>}
+
+          {visits.isError && <Notice>{errorMessage(visits.error)}</Notice>}
+
+          {visits.isPending || members.isPending ? (
+            <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
+          ) : list ? (
+            list.length === 0 ? (
+              <Empty color="coral" title="심방 기록이 없어요" />
             ) : (
               <>
                 <ul className="grid grid-cols-2 gap-2">
@@ -163,30 +164,24 @@ export default function Visits() {
                 </ul>
                 <Pager page={page} pages={Math.ceil(list.length / PAGE)} onPage={(p) => { setPage(p); window.scrollTo({ top: 0 }) }} />
               </>
-            )}
-          </>
-        ) : view === 'member' ? (
-          <>
-            <p className="-my-1 flex justify-end px-1 text-sm text-navy/55">{periodButton}</p>
+            )
+          ) : view === 'member' ? (
             <PeopleGrid
-            people={flock}
-            cols={2}
-            count={(m) => countOf((v) => v.memberIds.includes(m.id))}
-            onPick={(m) => go({ view: 'member', member: m.id }, true)}
+              people={flock}
+              cols={2}
+              count={(m) => countOf((v) => v.memberIds.includes(m.id))}
+              onPick={(m) => go({ view: 'member', member: m.id }, true)}
             />
-          </>
-        ) : (
-          <>
-            <p className="-my-1 flex justify-end px-1 text-sm text-navy/55">{periodButton}</p>
+          ) : (
             <PeopleGrid
-            people={leaders}
-            cols={1}
-            sub={(m) => m.leader_title ?? '리더'}
-            count={(m) => countOf((v) => v.written_by === m.id)}
-            onPick={(m) => go({ view: 'leader', leader: m.id }, true)}
+              people={leaders}
+              cols={1}
+              sub={(m) => m.leader_title ?? '리더'}
+              count={(m) => countOf((v) => v.written_by === m.id)}
+              onPick={(m) => go({ view: 'leader', leader: m.id }, true)}
             />
-          </>
-        )}
+          )}
+        </div>
       </div>
 
       {/* 연필: 하단바 바로 위 오른쪽 */}
@@ -253,14 +248,15 @@ const PERIOD_LABEL: Record<Period, string> = {
   custom: '직접 고르기',
 }
 
-/** 아이콘 옆 짧은 표시: 6개월 / 26.1.3~27.6.30 */
+/** 아이콘 옆 표시: 전체 기간 / 1개월 기간 / 26.1.3~27.6.30 */
 function periodText(period: Period, from: string, to: string) {
-  if (period !== 'custom') return PERIOD_LABEL[period]
+  if (period === 'all') return '전체 기간'
+  if (period !== 'custom') return `${PERIOD_LABEL[period]} 기간`
   const short = (d: string) => {
     const [y, m, day] = d.split('-').map(Number)
     return `${String(y).slice(2)}.${m}.${day}`
   }
-  if (!from && !to) return '직접 고르기'
+  if (!from && !to) return '전체 기간'
   return `${from ? short(from) : ''}~${to ? short(to) : ''}`
 }
 
@@ -270,7 +266,7 @@ function VisitTile({ visit, round, nameOf }: { visit: Visit; round?: number; nam
   return (
     <Link
       to={`/leader/visits/${visit.id}`}
-      className={`flex h-full flex-col gap-1 rounded-2xl bg-white p-3.5 shadow-soft transition active:scale-[0.99] ${planned ? 'ring-1 ring-mustard/60' : ''}`}
+      className={`flex h-full flex-col gap-1 rounded-2xl border p-3.5 transition active:scale-[0.99] ${planned ? 'border-mustard/70' : 'border-navy/10'}`}
     >
       <span className="flex items-center gap-1.5">
         <span className="truncate font-display text-[16px] leading-tight">{visit.memberIds[0] ? nameOf(visit.memberIds[0]) : '알 수 없음'}</span>
@@ -301,11 +297,7 @@ function PeopleGrid({
   onPick: (m: MemberLite) => void
 }) {
   if (people.length === 0) {
-    return (
-      <Card>
-        <Empty color="coral" title="아직 없어요" />
-      </Card>
-    )
+    return <Empty color="coral" title="아직 없어요" />
   }
   return (
     <ul className={`grid gap-2 ${cols === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -314,7 +306,7 @@ function PeopleGrid({
           <button
             type="button"
             onClick={() => onPick(m)}
-            className="flex w-full items-center gap-2 rounded-2xl bg-white px-4 py-3.5 text-left shadow-soft transition active:scale-[0.99]"
+            className="flex w-full items-center gap-2 rounded-2xl border border-navy/10 px-4 py-3.5 text-left transition active:scale-[0.99]"
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate font-display text-lg leading-tight">{m.display_name}</span>
@@ -345,7 +337,7 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
           type="button"
           aria-current={n === page ? 'page' : undefined}
           onClick={() => onPage(n)}
-          className={`size-9 rounded-full text-sm ${n === page ? 'bg-navy font-semibold text-white' : 'text-navy/60 hover:bg-white'}`}
+          className={`size-9 rounded-full text-sm ${n === page ? 'bg-navy font-semibold text-white' : 'text-navy/60 hover:bg-navy/5'}`}
         >
           {n + 1}
         </button>
