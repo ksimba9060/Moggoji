@@ -95,8 +95,8 @@ export function NotificationBell() {
         onClick={() => setOpen(!open)}
         className="relative grid size-10 place-items-center rounded-full text-navy hover:bg-navy/5"
       >
-        <Icon name="bell" className="size-4 stroke-[2.2]" />
-        {on && <span className="absolute top-2.5 right-2.5 size-1.5 rounded-full bg-coral ring-2 ring-cream" aria-hidden="true" />}
+        <Icon name="bell" className="size-3 stroke-[2.6]" />
+        {on && <span className="absolute top-3 right-3 size-1 rounded-full bg-coral ring-1 ring-cream" aria-hidden="true" />}
       </button>
 
       {open && (
