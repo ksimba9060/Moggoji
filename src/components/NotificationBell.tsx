@@ -120,7 +120,7 @@ export function NotificationBell() {
 
       {open && (
         <div className="absolute top-11 right-0 z-40 w-64 overflow-hidden rounded-2xl bg-white p-4 shadow-lg ring-1 ring-navy/5">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
             <span className="font-display">알림</span>
             <button
               type="button"
@@ -138,7 +138,7 @@ export function NotificationBell() {
           {state === 'denied' && showGuide && <p className="mt-2 text-xs leading-relaxed text-navy/70">{deniedGuide()}</p>}
           {error && <p className="mt-2 text-xs leading-relaxed text-[#b5462a]">{error}</p>}
 
-          <div className="mt-3 -mx-4 -mb-4 max-h-80 overflow-y-auto border-t border-navy/5">
+          <div className="mt-3 -mx-4 -mb-4 max-h-80 overflow-y-auto border-t border-navy/10">
             {(notices.data ?? []).length === 0 ? (
               <p className="px-4 py-6 text-center text-xs text-navy/40">받은 알림이 없어요</p>
             ) : (
@@ -151,7 +151,7 @@ export function NotificationBell() {
                         setOpen(false)
                         navigate(n.url)
                       }}
-                      className={`flex w-full flex-col gap-0.5 px-4 py-3 text-left hover:bg-cream/50 ${n.read_at ? '' : 'bg-coral/5'}`}
+                      className="flex w-full flex-col gap-0.5 px-4 py-3 text-left"
                     >
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="text-sm font-semibold">{n.title}</span>
