@@ -69,17 +69,17 @@ export function VisitForm({
 
   return (
     <div className="rounded-card bg-white p-5">
-      <CardTitle accent="coral">{initial ? (startAs === 'done' && initial.status === 'planned' ? '심방 일지 쓰기' : '심방 수정') : '심방 기록'}</CardTitle>
-      <form className="flex flex-col gap-3" onSubmit={onSubmit} noValidate>
-        <div>
-          <p className="mb-1.5 text-sm font-semibold">상태</p>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="심방 상태">
+      <CardTitle
+        accent="coral"
+        action={
+          // 예정 | 완료 스위치
+          <div className="flex rounded-full bg-cream p-0.5" role="radiogroup" aria-label="심방 상태">
             {(
               [
-                ['planned', '예정', '날짜만 잡아 두기'],
-                ['done', '완료', '일지까지 쓰기'],
+                ['planned', '예정'],
+                ['done', '완료'],
               ] as const
-            ).map(([key, label, hint]) => (
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -89,17 +89,19 @@ export function VisitForm({
                   setStatus(key)
                   setError(null)
                 }}
-                className={`flex flex-col items-start rounded-2xl border px-4 py-2.5 text-left transition ${
-                  status === key ? 'border-navy bg-navy text-white' : 'border-navy/15 bg-white text-navy hover:bg-cream/50'
+                className={`h-8 rounded-full px-3.5 text-sm transition ${
+                  status === key ? (key === 'planned' ? 'bg-mustard font-semibold text-navy shadow-soft' : 'bg-navy font-semibold text-white shadow-soft') : 'text-navy/50'
                 }`}
               >
-                <span className="font-display">{label}</span>
-                <span className={`text-xs ${status === key ? 'text-white/70' : 'text-navy/45'}`}>{hint}</span>
+                {label}
               </button>
             ))}
           </div>
-        </div>
-
+        }
+      >
+        {initial ? (startAs === 'done' && initial.status === 'planned' ? '심방 일지 쓰기' : '심방 수정') : '심방 기록'}
+      </CardTitle>
+      <form className="flex flex-col gap-3" onSubmit={onSubmit} noValidate>
         <div className="grid grid-cols-2 gap-2">
           <Field
             label="날짜"
