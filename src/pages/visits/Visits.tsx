@@ -6,7 +6,7 @@ import { useMembers, type MemberLite } from '../../lib/prayers'
 import { byAge } from '../../lib/sarangbang'
 import { visitRounds, useVisits, type Visit } from '../../lib/visits'
 import { errorMessage } from '../../lib/supabase'
-import { useToday } from '../../lib/week'
+import { FIRST_WEEK, useToday } from '../../lib/week'
 import { VisitForm } from './VisitForm'
 
 type Period = 'all' | '1m' | '6m' | '1y' | 'custom'
@@ -84,15 +84,20 @@ export default function Visits() {
   const plannedCount = (list ?? inRange).filter((v) => v.status === 'planned').length
 
   // 기간 필터: 왼쪽에 아이콘 + '전체 기간' / '1개월 기간' …, 누르면 기간을 고르는 창
+  // '전체'의 시작: 2027.1.3 (그보다 먼저 쓴 기록이 있거나 아직 그 전이면 더 이른 날짜)
+  const firstVisit = (visits.data ?? []).reduce((min, v) => (v.visit_date < min ? v.visit_date : min), FIRST_WEEK)
+  const allStart = today < firstVisit ? today : firstVisit
+  const periodLabel = periodText(period, from, to, allStart, today, range)
+
   const periodButton = (
     <button
       type="button"
-      aria-label={`기간 바꾸기: ${periodText(period, from, to)}`}
+      aria-label={`기간 바꾸기: ${periodLabel}`}
       onClick={() => setPicking(true)}
-      className={`-m-1.5 inline-flex items-center gap-1 rounded-full p-1.5 ${period === 'all' ? 'text-navy/55' : 'font-semibold text-navy'}`}
+      className={`-m-1.5 inline-flex items-center gap-1 rounded-full p-1.5 text-left ${period === 'all' ? 'text-navy/55' : 'font-semibold text-navy'}`}
     >
       <Icon name="filter" className="size-[1.1em]" />
-      <span>{periodText(period, from, to)}</span>
+      <span>{periodLabel}</span>
     </button>
   )
 
@@ -136,7 +141,7 @@ export default function Visits() {
           className={`flex flex-col gap-3 rounded-b-2xl bg-white p-3 shadow-soft ${view === 'all' ? 'rounded-tr-2xl' : view === 'leader' ? 'rounded-tl-2xl' : 'rounded-t-2xl'}`}
           role="tabpanel"
         >
-          <p className="flex items-center justify-between gap-2 px-1 pt-1 text-sm text-navy/55">
+          <p className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 pt-1 text-sm text-navy/55">
             {periodButton}
             <span>
               {pickedName ? '심방' : '전체 심방'} 총 <b className="text-navy">{doneCount}회</b>
@@ -248,16 +253,20 @@ const PERIOD_LABEL: Record<Period, string> = {
   custom: '직접 고르기',
 }
 
-/** 아이콘 옆 표시: 전체 기간 / 1개월 기간 / 26.1.3~27.6.30 */
-function periodText(period: Period, from: string, to: string) {
-  if (period === 'all') return '전체 기간'
-  if (period !== 'custom') return `${PERIOD_LABEL[period]} 기간`
-  const short = (d: string) => {
-    const [y, m, day] = d.split('-').map(Number)
-    return `${String(y).slice(2)}.${m}.${day}`
+/** 2027-01-03 → 2027.1.3 */
+function dotDate(d: string) {
+  const [y, m, day] = d.split('-').map(Number)
+  return `${y}.${m}.${day}`
+}
+
+/** 아이콘 옆 표시: 전체 2027.1.3~2027.3.20 / 최근 1개월 2027.2.20~2027.3.20 / 직접 2027.1.3~2027.2.1 */
+function periodText(period: Period, from: string, to: string, allStart: string, today: string, range: string[] | null) {
+  if (period === 'all') return `전체 ${dotDate(allStart)}~${dotDate(today)}`
+  if (period === 'custom') {
+    if (!from && !to) return `전체 ${dotDate(allStart)}~${dotDate(today)}`
+    return `직접 ${from ? dotDate(from) : dotDate(allStart)}~${to ? dotDate(to) : dotDate(today)}`
   }
-  if (!from && !to) return '전체 기간'
-  return `${from ? short(from) : ''}~${to ? short(to) : ''}`
+  return `최근 ${PERIOD_LABEL[period]} ${dotDate(range![0])}~${dotDate(range![1])}`
 }
 
 /** 일지 한 칸: 대상 목원, 날짜, 심방한 리더 (누르면 자세히) */
