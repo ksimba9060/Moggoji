@@ -72,7 +72,7 @@ export default function Photos() {
         {tab === 'albums' && photos.data && <Albums photos={photos.data} />}
         </FolderTabs>
 
-        {isLeader && <StorageUsage />}
+        {isLeader && tab === 'all' && <StorageUsage />}
       </div>
     </>
   )
