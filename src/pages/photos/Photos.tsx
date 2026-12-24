@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Card, Empty, Notice, PageTitle } from '../../components/ui'
+import { Empty, Notice, PageTitle } from '../../components/ui'
 import { Icon } from '../../components/Icon'
+import { FolderTabs } from '../../components/FolderTabs'
 import { useAuth } from '../../auth/AuthProvider'
 import { STORAGE_LIMIT, usePhotos, useStorageUsage, type Photo } from '../../lib/photos'
 import { useEvents, type EventRow } from '../../lib/events'
@@ -24,21 +25,15 @@ export default function Photos() {
     <>
       <PageTitle>앨범</PageTitle>
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 rounded-full bg-white p-1 shadow-soft" role="tablist">
-          {(['all', 'albums'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={`h-10 rounded-full font-display text-[15px] transition ${tab === t ? 'bg-navy text-white' : 'text-navy/60'}`}
-            >
-              {t === 'all' ? '전체' : '일정별'}
-            </button>
-          ))}
-        </div>
-
+        <FolderTabs
+          tabs={[
+            ['all', '전체'],
+            ['albums', '일정별'],
+          ] as const}
+          value={tab}
+          onChange={setTab}
+          label="앨범 보기"
+        >
         {photos.isError && <Notice>{errorMessage(photos.error)}</Notice>}
         {photos.isPending && <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>}
 
@@ -49,7 +44,7 @@ export default function Photos() {
                 {panel}
                 {photos.data.length === 0 ? (
                   // 빈 앨범: 카드 어디를 눌러도 사진 추가
-                  <button type="button" onClick={pick} className="rounded-card bg-white shadow-soft transition active:scale-[0.99]">
+                  <button type="button" onClick={pick} className="rounded-2xl transition active:scale-[0.99]">
                     <Empty color="coral" title="첫 사진을 기다리고 있어요">
                       <span className="mt-3 inline-grid size-12 place-items-center rounded-full bg-coral text-white shadow-soft">
                         <Icon name="plus" className="size-6 stroke-[2.6]" />
@@ -57,7 +52,7 @@ export default function Photos() {
                     </Empty>
                   </button>
                 ) : (
-                  <Card className="p-3">
+                  <div>
                     <PhotoGrid photos={shown} onOpen={setOpen} onAdd={pick} />
                     {photos.data.length > limit && (
                       <div className="mt-2 flex justify-center">
@@ -67,7 +62,7 @@ export default function Photos() {
                       </div>
                     )}
                     {open !== null && <PhotoViewer photos={shown} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
-                  </Card>
+                  </div>
                 )}
               </>
             )}
@@ -75,6 +70,7 @@ export default function Photos() {
         )}
 
         {tab === 'albums' && photos.data && <Albums photos={photos.data} />}
+        </FolderTabs>
 
         {isLeader && <StorageUsage />}
       </div>
@@ -97,11 +93,9 @@ function Albums({ photos }: { photos: Photo[] }) {
   if (events.isPending) return <p className="py-6 text-center text-sm text-navy/40">불러오는 중…</p>
   if (list.length === 0) {
     return (
-      <Card>
-        <Empty color="blue" title="아직 일정이 없어요">
-          일정을 등록하면 여기에 일정별 앨범이 생겨요.
-        </Empty>
-      </Card>
+      <Empty color="blue" title="아직 일정이 없어요">
+        일정을 등록하면 여기에 일정별 앨범이 생겨요.
+      </Empty>
     )
   }
 
@@ -125,7 +119,7 @@ function Albums({ photos }: { photos: Photo[] }) {
 function AlbumRow({ event, photos, open, onToggle }: { event: EventRow; photos: Photo[]; open: boolean; onToggle: () => void }) {
   const [viewing, setViewing] = useState<number | null>(null)
   return (
-    <li className="rounded-2xl bg-white shadow-soft">
+    <li className="rounded-2xl bg-white shadow-[0_3px_12px_-3px_rgba(20,30,60,0.22)] ring-1 ring-navy/5">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2 py-2.5 pr-3 pl-4 text-left">
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
