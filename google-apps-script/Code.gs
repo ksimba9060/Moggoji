@@ -280,14 +280,30 @@ function labelValue_(block, label) {
   return cell ? cell.getText() : ''
 }
 
-/** 칸 글씨만 바꾸고 모양(정렬·글꼴)은 첫 문단 것을 그대로 */
+/** 칸 글씨만 바꾸고 모양(정렬·글꼴)은 첫 문단 것을 그대로.
+ *  빈 글자를 setText 하면 구글이 '빈 텍스트 요소는 삽입할 수 없습니다' 오류를 내서, 지울 때는 deleteText 로 지움 */
 function setCell_(cell, text) {
   if (!cell) return
+  text = String(text == null ? '' : text)
   while (cell.getNumChildren() > 1) cell.removeChild(cell.getChild(cell.getNumChildren() - 1))
   const first = cell.getChild(0)
-  if (first.getType() === DocumentApp.ElementType.PARAGRAPH) first.asParagraph().setText(text)
-  else if (first.getType() === DocumentApp.ElementType.LIST_ITEM) first.asListItem().setText(text)
-  else cell.setText(text)
+  const type = first.getType()
+  const para =
+    type === DocumentApp.ElementType.PARAGRAPH ? first.asParagraph()
+    : type === DocumentApp.ElementType.LIST_ITEM ? first.asListItem()
+    : null
+  if (!para) {
+    if (text) cell.setText(text)
+    return
+  }
+  const t = para.editAsText()
+  const cur = t.getText()
+  if (cur === text) return
+  if (text === '') {
+    if (cur.length) t.deleteText(0, cur.length - 1)
+    return
+  }
+  para.setText(text)
 }
 
 function prayerText_(s) {
