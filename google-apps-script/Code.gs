@@ -1,5 +1,5 @@
 /**
- * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드 — 버전 4
+ * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드 — 버전 5
  *
  * 앱의 '온라인 목장 보고서' 화면에서 [업로드]를 누르면 그 주일 보고서가 여기로 와서 문서에 쓰입니다.
  *  - 'YYYY년 목장나눔지' > 'YYYY년 M월' > 'N주차 (M/D)' 탭에서 그 주를 찾습니다(없으면 만듭니다).
@@ -15,7 +15,7 @@
  * 처음 한 번: [배포 → 새 배포 → 웹 앱] 한 뒤, 위 메뉴에서 setup 을 골라 ▶ 실행
  */
 
-const VERSION = '4'
+const VERSION = '5'
 const SYNC_URL = 'https://vqoecnkdwdgcichhbnrs.supabase.co/functions/v1/docs-sync'
 const TEMPLATE_TABS = ['기본 사랑방', '기본 양식'] // 사랑장 표가 모자랄 때 복사해 올 탭
 const TITLE_RE = /나눔지\s*-\s*(.+?)\s*사랑장/
@@ -307,6 +307,33 @@ function setCell_(cell, text) {
   para.setText(text)
 }
 
+/** 칸의 문단 모양(정렬·줄 간격·위아래 여백·글자 크기)을 기준 칸과 같게 */
+function matchStyle_(cell, refCell) {
+  if (!cell || !refCell) return
+  const first = (c) => {
+    const el = c.getNumChildren() ? c.getChild(0) : null
+    if (!el) return null
+    if (el.getType() === DocumentApp.ElementType.PARAGRAPH) return el.asParagraph()
+    if (el.getType() === DocumentApp.ElementType.LIST_ITEM) return el.asListItem()
+    return null
+  }
+  const p = first(cell)
+  const r = first(refCell)
+  if (!p || !r) return
+  try {
+    if (r.getAlignment() != null) p.setAlignment(r.getAlignment())
+    if (r.getLineSpacing() != null) p.setLineSpacing(r.getLineSpacing())
+    if (r.getSpacingBefore() != null) p.setSpacingBefore(r.getSpacingBefore())
+    if (r.getSpacingAfter() != null) p.setSpacingAfter(r.getSpacingAfter())
+    const t = p.editAsText()
+    const rt = r.editAsText()
+    const size = rt.getText().length ? rt.getFontSize(0) : rt.getFontSize()
+    if (t.getText().length && size) t.setFontSize(size)
+  } catch (_) {
+    /* 모양 맞추기는 실패해도 글자는 이미 들어감 */
+  }
+}
+
 function prayerText_(s) {
   return String(s || '')
     .split(/\r?\n/)
@@ -367,11 +394,18 @@ function fillBlock_(block, w, g, dateLabel) {
     mt.end++
     return row
   }
+  // 줄 모양 기준: 머리줄 바로 아래 첫 목원 줄 (아래쪽 줄의 줄 간격이 깨져 글자가 겹치는 일이 있어서 맞춰 줌)
+  const ref = mt.table.getRow(mt.header + 1)
   const write = (row, m) => {
-    setCell_(at(row, mt.col.name), m.label)
-    setCell_(at(row, mt.col.att), m.att)
-    if (mt.col.reason >= 0) setCell_(at(row, mt.col.reason), m.reason)
-    if (mt.col.prayer >= 0) setCell_(at(row, mt.col.prayer), prayerText_(m.prayer))
+    const put = (c, text) => {
+      const cell = at(row, c)
+      setCell_(cell, text)
+      if (row !== ref) matchStyle_(cell, at(ref, c))
+    }
+    put(mt.col.name, m.label)
+    put(mt.col.att, m.att)
+    if (mt.col.reason >= 0) put(mt.col.reason, m.reason)
+    if (mt.col.prayer >= 0) put(mt.col.prayer, prayerText_(m.prayer))
   }
 
   // 맨 아래 고정 줄이 모자라면(빈 표에 줄이 너무 적으면) 늘림
