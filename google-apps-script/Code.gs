@@ -1,11 +1,11 @@
 /**
- * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드 — 버전 5
+ * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드 — 버전 6
  *
  * 앱의 '온라인 목장 보고서' 화면에서 [업로드]를 누르면 그 주일 보고서가 여기로 와서 문서에 쓰입니다.
- *  - 'YYYY년 목장나눔지' > 'YYYY년 M월' > 'N주차 (M/D)' 탭에서 그 주를 찾습니다(없으면 만듭니다).
- *  - 그 주 탭에 사랑장 표가 없으면 다른 표를 복사해서 비운 뒤 씁니다.
- *  - 이름(기수)·출석(예배/모임 O/X)·불참 사유·기도제목, 목자·날짜·내용을 채웁니다.
- *  - 앱에 없는 칸(성경 등)과 앱에 없는 사람의 줄은 건드리지 않습니다.
+ *  - 'YYYY년 M월' 아래 'N주차 (M/D)' 탭에서 그 주를 찾습니다. 날짜·목자 칸은 문서에 있는 그대로 둡니다.
+ *  - 사랑장마다 표를 찾아, 앱의 사랑방 명단 순서대로 위에서부터 이름(기수)·출석·불참 사유·기도제목을 씁니다.
+ *    목자는 문태웅 사랑장 표의 맨 아래 줄. 남는 줄은 비우고, 모자라면 줄을 늘립니다.
+ *  - 내용 칸은 앱에 적었을 때만 씁니다. 성경 칸과 피드백은 건드리지 않습니다.
  *
  * 비밀값은 코드에 없습니다. [프로젝트 설정 → 스크립트 속성]에 넣습니다.
  *   DOC_ID      : 구글 문서 주소의 /d/ 와 /edit 사이 글자
@@ -15,9 +15,8 @@
  * 처음 한 번: [배포 → 새 배포 → 웹 앱] 한 뒤, 위 메뉴에서 setup 을 골라 ▶ 실행
  */
 
-const VERSION = '5'
+const VERSION = '6'
 const SYNC_URL = 'https://vqoecnkdwdgcichhbnrs.supabase.co/functions/v1/docs-sync'
-const TEMPLATE_TABS = ['기본 사랑방', '기본 양식'] // 사랑장 표가 모자랄 때 복사해 올 탭
 const TITLE_RE = /나눔지\s*-\s*(.+?)\s*사랑장/
 
 /* ── 실행 ─────────────────────────────────────────────── */
@@ -109,128 +108,59 @@ function allTabs_(doc) {
   return out
 }
 
-/** parentId: null = 맨 위 탭, undefined = 어디든 */
-function findTab_(doc, title, parentId) {
-  return allTabs_(doc).find(
-    (x) =>
-      x.tab.getTitle().trim() === title &&
-      (parentId === undefined || (x.parent ? x.parent.getId() : null) === parentId),
-  )
-}
+/* ── 한 주 쓰기 ──────────────────────────────────────── */
 
-/** 탭이 없으면 만들고 탭 ID를 돌려줌 */
-function ensureTab_(title, parentId) {
-  let doc = DocumentApp.openById(docId_())
-  let found = findTab_(doc, title, parentId)
-  if (found) return found.tab.getId()
-  doc.saveAndClose()
-
-  const props = { title }
-  if (parentId) props.parentTabId = parentId
-  const resp = Docs.Documents.batchUpdate({ requests: [{ addDocumentTab: { tabProperties: props } }] }, docId_())
-  const reply = resp && resp.replies && resp.replies[0] && resp.replies[0].addDocumentTab
-  if (reply && reply.tabProperties && reply.tabProperties.tabId) return reply.tabProperties.tabId
-
-  doc = DocumentApp.openById(docId_())
-  found = findTab_(doc, title, parentId)
-  if (!found) throw new Error('탭을 만들지 못했어요: ' + title)
-  return found.tab.getId()
-}
-
-/* ── 한 주 쓰기 ────────────────────────────────────────
- * 문서 구조: 'YYYY년 목장나눔지' > 'YYYY년 M월' > 'N주차 (M/D)'
- * 주차 탭 안에 사랑장마다 표 하나('… 나눔지 - ○○○ 사랑장')
- */
-
-function weekParts_(w) {
-  const [y, m, d] = String(w.week).split('-').map(Number)
-  return { y, m, d, n: Math.floor((d - 1) / 7) + 1 }
-}
-
-/** 월 탭 아래에서 제목에 '(M/D)'가 들어간 주차 탭을 찾고, 없으면 'N주차 (M/D)'로 만듦 */
-function ensureWeekTab_(monthId, m, d, n) {
-  const doc = DocumentApp.openById(docId_())
+/** 'YYYY년 M월' 아래, 제목에 '(M/D)'가 들어간 주차 탭 */
+function findWeekTab_(doc, y, m, d) {
+  const month = norm_(y + '년 ' + m + '월')
   const mark = '(' + m + '/' + d + ')'
-  const found = allTabs_(doc).find(
-    (x) => x.parent && x.parent.getId() === monthId && norm_(x.tab.getTitle()).indexOf(mark) >= 0,
+  const hit = allTabs_(doc).find(
+    (x) => x.parent && norm_(x.parent.getTitle()) === month && norm_(x.tab.getTitle()).indexOf(mark) >= 0,
   )
-  if (found) return found.tab.getId()
-  return ensureTab_(n + '주차 ' + mark, monthId)
+  if (!hit) throw new Error("문서에 '" + y + '년 ' + m + "월' 아래 '" + mark + "' 주차 탭이 없어요.")
+  return hit.tab
 }
 
 function writeWeek_(w) {
   if (!w || !w.groups || !w.groups.length) return
-  const { y, m, d, n } = weekParts_(w)
-  const yearId = ensureTab_(y + '년 목장나눔지', null)
-  const monthId = ensureTab_(y + '년 ' + m + '월', yearId)
-  const weekId = ensureWeekTab_(monthId, m, d, n)
-
+  const [y, m, d] = String(w.week).split('-').map(Number)
   const doc = DocumentApp.openById(docId_())
-  const body = doc.getTab(weekId).asDocumentTab().getBody()
-  const dateLabel = m + '/' + d
+  const body = findWeekTab_(doc, y, m, d).asDocumentTab().getBody()
   for (const g of w.groups) {
-    const all = blocks_(body)
-    const block =
-      all.find((b) => nameOnly_(b.leader) === nameOnly_(g.leader)) ||
-      all.find((b) => nameOnly_(b.leader) === '') ||
-      appendCopy_(doc, body)
-    fillBlock_(block, w, g, dateLabel)
+    const block = blocks_(body).find((b) => nameOnly_(b.leader) === nameOnly_(g.leader)) || copyBlock_(body, g.leader)
+    fillBlock_(block, w, g)
   }
   doc.saveAndClose()
 }
 
-/** 사랑장 표가 모자라면: '기본 사랑방' 탭의 표 → 없으면 아무 주차 탭의 표를 복사해서 비움 */
-function appendCopy_(doc, body) {
-  let source = null
-  for (const name of TEMPLATE_TABS) {
-    const tpl = findTab_(doc, name, undefined)
-    if (tpl) source = blocks_(tpl.tab.asDocumentTab().getBody())[0]
-    if (source) break
-  }
-  if (!source) source = blocks_(body)[0]
-  if (!source) {
-    for (const x of allTabs_(doc)) {
-      const b = blocks_(x.tab.asDocumentTab().getBody())[0]
-      if (b) {
-        source = b
-        break
-      }
-    }
-  }
-  if (!source) throw new Error("복사할 사랑장 표('… 나눔지 - ○○○ 사랑장')가 문서에 없어요.")
-  for (const t of source.tables) body.appendTable(t.copy())
+/** 그 주 탭에 이 사랑장 표가 없으면(사랑방이 늘었을 때) 같은 탭의 첫 표를 복사해서 비우고 제목을 바꿈 */
+function copyBlock_(body, leader) {
+  const first = blocks_(body)[0]
+  if (!first) throw new Error('이 주차 탭에 사랑장 표가 하나도 없어요.')
+  for (const t of first.tables) body.appendTable(t.copy())
   const all = blocks_(body)
   const block = all[all.length - 1]
-  clearBlock_(block)
-  return block
-}
-
-/** 복사한 표 비우기: 내용·목원 줄·피드백 */
-function clearBlock_(block) {
+  block.elements.forEach((el) => {
+    if (TITLE_RE.test(textOf_(el))) el.replaceText('나눔지\\s*-\\s*.+?\\s*사랑장', '나눔지 - ' + leader + ' 사랑장')
+  })
   setCell_(labelCell_(block, '내용'), '')
   const mt = memberTable_(block)
   for (let r = mt.header + 1; r < mt.end; r++) {
-    const row = mt.table.getRow(r)
-    clearMemberRow_(row, mt.col)
+    clearMemberRow_(mt.table.getRow(r), mt.col)
+    const bible = mt.col.bible >= 0 ? mt.table.getRow(r).getCell(mt.col.bible) : null
+    setCell_(bible, '')
   }
-  if (mt.end + 1 < mt.table.getNumRows()) {
-    const fb = mt.table.getRow(mt.end + 1)
-    if (fb.getNumCells() > 0) setCell_(fb.getCell(0), '')
-  }
+  return block
 }
 
+/** 목원 줄 비우기 (성경 칸은 그대로) */
 function clearMemberRow_(row, col) {
   const at = (c) => (c >= 0 && c < row.getNumCells() ? row.getCell(c) : null)
   setCell_(at(col.name), '')
   setCell_(at(col.att), '/')
   setCell_(at(col.reason), '')
-  setCell_(at(col.bible), '')
   setCell_(at(col.prayer), '')
 }
-
-/* ── 사랑장 표 묶음(블록) 찾기 ─────────────────────────────
- * 블록 = '… 나눔지 - ○○○ 사랑장' 제목이 있는 요소부터 다음 제목 전까지
- */
 
 function textOf_(el) {
   const t = el.getType()
@@ -276,10 +206,6 @@ function labelCell_(block, label) {
   return null
 }
 
-function labelValue_(block, label) {
-  const cell = labelCell_(block, label)
-  return cell ? cell.getText() : ''
-}
 
 /** 칸 글씨만 바꾸고 모양(정렬·글꼴)은 첫 문단 것을 그대로.
  *  빈 글자를 setText 하면 구글이 '빈 텍스트 요소는 삽입할 수 없습니다' 오류를 내서, 지울 때는 deleteText 로 지움 */
@@ -372,30 +298,12 @@ function memberTable_(block) {
   throw new Error("표에서 '이름(기수)'·'출석' 칸을 찾지 못했어요.")
 }
 
-function fillBlock_(block, w, g, dateLabel) {
-  // 제목·목자·날짜·내용
-  block.elements.forEach((el) => {
-    if (TITLE_RE.test(textOf_(el))) el.replaceText('나눔지\\s*-\\s*.+?\\s*사랑장', '나눔지 - ' + g.leader + ' 사랑장')
-  })
-  if (w.shepherd) setCell_(labelCell_(block, '목자'), w.shepherd + ' 형제')
-  setCell_(labelCell_(block, '날짜'), dateLabel)
+function fillBlock_(block, w, g) {
   if (w.content) setCell_(labelCell_(block, '내용'), w.content)
 
-  // 목원 줄: 보통 목원은 위에서부터, last(목자)는 표의 맨 아래 줄에 고정
   const mt = memberTable_(block)
   const at = (row, c) => (c >= 0 && c < row.getNumCells() ? row.getCell(c) : null)
-  const nameAt = (r) => nameOnly_(mt.table.getRow(r).getCell(mt.col.name).getText())
-  const lastOnes = g.members.filter((m) => m.last)
-  const normal = g.members.filter((m) => !m.last)
-  const pinned = () => (lastOnes.length ? mt.end - lastOnes.length : mt.end) // 보통 목원이 쓸 수 있는 끝(미포함)
-  const addRowAt = (idx) => {
-    const row = mt.table.insertTableRow(idx, mt.table.getRow(Math.max(mt.header + 1, idx - 1)).copy())
-    clearMemberRow_(row, mt.col)
-    mt.end++
-    return row
-  }
-  // 줄 모양 기준: 머리줄 바로 아래 첫 목원 줄 (아래쪽 줄의 줄 간격이 깨져 글자가 겹치는 일이 있어서 맞춰 줌)
-  const ref = mt.table.getRow(mt.header + 1)
+  const ref = mt.table.getRow(mt.header + 1) // 줄 모양 기준: 첫 목원 줄
   const write = (row, m) => {
     const put = (c, text) => {
       const cell = at(row, c)
@@ -408,24 +316,21 @@ function fillBlock_(block, w, g, dateLabel) {
     if (mt.col.prayer >= 0) put(mt.col.prayer, prayerText_(m.prayer))
   }
 
-  // 맨 아래 고정 줄이 모자라면(빈 표에 줄이 너무 적으면) 늘림
-  while (lastOnes.length && mt.end - (mt.header + 1) < lastOnes.length + 1) addRowAt(mt.end)
-
-  for (const m of normal) {
-    let r = -1
-    for (let k = mt.header + 1; k < pinned(); k++) if (nameAt(k) === nameOnly_(m.name)) { r = k; break }
-    if (r < 0) for (let k = mt.header + 1; k < pinned(); k++) if (nameAt(k) === '') { r = k; break }
-    // 빈 줄이 없으면 고정 줄 바로 위에 한 줄 추가
-    const row = r >= 0 ? mt.table.getRow(r) : addRowAt(pinned())
-    write(row, m)
+  const normal = g.members.filter((m) => !m.last)
+  const bottom = g.members.filter((m) => m.last) // 목자: 맨 아래 줄
+  // 줄이 모자라면 마지막 목원 줄을 복사해서 늘림
+  while (mt.end - (mt.header + 1) < normal.length + bottom.length) {
+    const row = mt.table.insertTableRow(mt.end, mt.table.getRow(mt.end - 1).copy())
+    clearMemberRow_(row, mt.col)
+    mt.end++
   }
-
-  lastOnes.forEach((m, i) => {
-    const target = pinned() + i
-    // 다른 자리에 예전에 써 둔 내 줄이 있으면 비움
-    for (let k = mt.header + 1; k < mt.end; k++) {
-      if (k !== target && nameAt(k) === nameOnly_(m.name)) clearMemberRow_(mt.table.getRow(k), mt.col)
-    }
-    write(mt.table.getRow(target), m)
-  })
+  const first = mt.header + 1
+  const bottomStart = mt.end - bottom.length
+  for (let r = first; r < mt.end; r++) {
+    const row = mt.table.getRow(r)
+    const i = r - first
+    if (i < normal.length) write(row, normal[i])
+    else if (r >= bottomStart) write(row, bottom[r - bottomStart])
+    else clearMemberRow_(row, mt.col)
+  }
 }
