@@ -52,7 +52,14 @@ export default function DocsSync() {
       people.forEach((p) => placed.add(p.id))
       return { title: `${leader?.name ?? r.name ?? ''} 사랑장`, people }
     })
-    const left = (members.data ?? []).filter((m) => m.active && !placed.has(m.id) && m.id !== shepherd?.id).sort(byAge)
+    // 목자는 문태웅 사랑장 표 맨 아래 (그 사랑장이 없으면 첫 표) — 구글 문서와 같게
+    if (shepherd && out.length) {
+      out.forEach((g) => (g.people = g.people.filter((p) => p.id !== shepherd.id)))
+      const target = out.find((g) => g.title === '문태웅 사랑장') ?? out[0]
+      target.people.push(shepherd)
+      placed.add(shepherd.id)
+    }
+        const left = (members.data ?? []).filter((m) => m.active && !placed.has(m.id) && m.id !== shepherd?.id).sort(byAge)
     if (left.length) out.push({ title: '사랑방 미배정', people: left })
     return out
   }, [terms.data, rooms.data, members.data, byId, week, shepherd?.id])

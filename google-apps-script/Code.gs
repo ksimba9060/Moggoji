@@ -1,5 +1,5 @@
 /**
- * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드 — 버전 3
+ * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드 — 버전 4
  *
  * 앱의 '온라인 목장 보고서' 화면에서 [업로드]를 누르면 그 주일 보고서가 여기로 와서 문서에 쓰입니다.
  *  - 'YYYY년 목장나눔지' > 'YYYY년 M월' > 'N주차 (M/D)' 탭에서 그 주를 찾습니다(없으면 만듭니다).
@@ -15,7 +15,7 @@
  * 처음 한 번: [배포 → 새 배포 → 웹 앱] 한 뒤, 위 메뉴에서 setup 을 골라 ▶ 실행
  */
 
-const VERSION = '3'
+const VERSION = '4'
 const SYNC_URL = 'https://vqoecnkdwdgcichhbnrs.supabase.co/functions/v1/docs-sync'
 const TEMPLATE_TABS = ['기본 사랑방', '기본 양식'] // 사랑장 표가 모자랄 때 복사해 올 탭
 const TITLE_RE = /나눔지\s*-\s*(.+?)\s*사랑장/
@@ -354,35 +354,44 @@ function fillBlock_(block, w, g, dateLabel) {
   setCell_(labelCell_(block, '날짜'), dateLabel)
   if (w.content) setCell_(labelCell_(block, '내용'), w.content)
 
-  // 목원 줄
+  // 목원 줄: 보통 목원은 위에서부터, last(목자)는 표의 맨 아래 줄에 고정
   const mt = memberTable_(block)
-  const cellOf = (row, c) => (c >= 0 && c < row.getNumCells() ? row.getCell(c) : null)
-  for (const m of g.members) {
-    let row = null
-    for (let r = mt.header + 1; r < mt.end; r++) {
-      if (nameOnly_(mt.table.getRow(r).getCell(mt.col.name).getText()) === nameOnly_(m.name)) {
-        row = mt.table.getRow(r)
-        break
-      }
-    }
-    if (!row) {
-      for (let r = mt.header + 1; r < mt.end; r++) {
-        if (norm_(mt.table.getRow(r).getCell(mt.col.name).getText()) === '') {
-          row = mt.table.getRow(r)
-          break
-        }
-      }
-    }
-    if (!row) {
-      // 빈 줄이 없으면 마지막 목원 줄을 복사해서 하나 더
-      const last = mt.table.getRow(mt.end - 1)
-      row = mt.table.insertTableRow(mt.end, last.copy())
-      clearMemberRow_(row, mt.col)
-      mt.end++
-    }
-    setCell_(cellOf(row, mt.col.name), m.label)
-    setCell_(cellOf(row, mt.col.att), m.att)
-    if (mt.col.reason >= 0) setCell_(cellOf(row, mt.col.reason), m.reason)
-    if (mt.col.prayer >= 0) setCell_(cellOf(row, mt.col.prayer), prayerText_(m.prayer))
+  const at = (row, c) => (c >= 0 && c < row.getNumCells() ? row.getCell(c) : null)
+  const nameAt = (r) => nameOnly_(mt.table.getRow(r).getCell(mt.col.name).getText())
+  const lastOnes = g.members.filter((m) => m.last)
+  const normal = g.members.filter((m) => !m.last)
+  const pinned = () => (lastOnes.length ? mt.end - lastOnes.length : mt.end) // 보통 목원이 쓸 수 있는 끝(미포함)
+  const addRowAt = (idx) => {
+    const row = mt.table.insertTableRow(idx, mt.table.getRow(Math.max(mt.header + 1, idx - 1)).copy())
+    clearMemberRow_(row, mt.col)
+    mt.end++
+    return row
   }
+  const write = (row, m) => {
+    setCell_(at(row, mt.col.name), m.label)
+    setCell_(at(row, mt.col.att), m.att)
+    if (mt.col.reason >= 0) setCell_(at(row, mt.col.reason), m.reason)
+    if (mt.col.prayer >= 0) setCell_(at(row, mt.col.prayer), prayerText_(m.prayer))
+  }
+
+  // 맨 아래 고정 줄이 모자라면(빈 표에 줄이 너무 적으면) 늘림
+  while (lastOnes.length && mt.end - (mt.header + 1) < lastOnes.length + 1) addRowAt(mt.end)
+
+  for (const m of normal) {
+    let r = -1
+    for (let k = mt.header + 1; k < pinned(); k++) if (nameAt(k) === nameOnly_(m.name)) { r = k; break }
+    if (r < 0) for (let k = mt.header + 1; k < pinned(); k++) if (nameAt(k) === '') { r = k; break }
+    // 빈 줄이 없으면 고정 줄 바로 위에 한 줄 추가
+    const row = r >= 0 ? mt.table.getRow(r) : addRowAt(pinned())
+    write(row, m)
+  }
+
+  lastOnes.forEach((m, i) => {
+    const target = pinned() + i
+    // 다른 자리에 예전에 써 둔 내 줄이 있으면 비움
+    for (let k = mt.header + 1; k < mt.end; k++) {
+      if (k !== target && nameAt(k) === nameOnly_(m.name)) clearMemberRow_(mt.table.getRow(k), mt.col)
+    }
+    write(mt.table.getRow(target), m)
+  })
 }
