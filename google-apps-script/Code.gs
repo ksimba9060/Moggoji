@@ -2,8 +2,8 @@
  * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드
  *
  * 앱의 '온라인 목장 보고서' 화면에서 [업로드]를 누르면 그 주일 보고서가 여기로 와서 문서에 쓰입니다.
- *  - 'YYYY년 목장나눔지' 탭 → 'YYYY년 M월' 하위 탭이 없으면 만듭니다.
- *  - 그 주·그 사랑장 표가 없으면 '기본 양식' 탭을 복사해서 만듭니다.
+ *  - 'YYYY년 목장나눔지' > 'YYYY년 M월' > 'N주차 (M/D)' 탭에서 그 주를 찾습니다(없으면 만듭니다).
+ *  - 그 주 탭에 사랑장 표가 없으면 다른 표를 복사해서 비운 뒤 씁니다.
  *  - 이름(기수)·출석(예배/모임 O/X)·불참 사유·기도제목, 목자·날짜·내용을 채웁니다.
  *  - 앱에 없는 칸(성경 등)과 앱에 없는 사람의 줄은 건드리지 않습니다.
  *
@@ -136,21 +136,92 @@ function ensureTab_(title, parentId) {
   return found.tab.getId()
 }
 
-/* ── 한 주 쓰기 ────────────────────────────────────────── */
+/* ── 한 주 쓰기 ────────────────────────────────────────
+ * 문서 구조: 'YYYY년 목장나눔지' > 'YYYY년 M월' > 'N주차 (M/D)'
+ * 주차 탭 안에 사랑장마다 표 하나('… 나눔지 - ○○○ 사랑장')
+ */
+
+function weekParts_(w) {
+  const [y, m, d] = String(w.week).split('-').map(Number)
+  return { y, m, d, n: Math.floor((d - 1) / 7) + 1 }
+}
+
+/** 월 탭 아래에서 제목에 '(M/D)'가 들어간 주차 탭을 찾고, 없으면 'N주차 (M/D)'로 만듦 */
+function ensureWeekTab_(monthId, m, d, n) {
+  const doc = DocumentApp.openById(docId_())
+  const mark = '(' + m + '/' + d + ')'
+  const found = allTabs_(doc).find(
+    (x) => x.parent && x.parent.getId() === monthId && norm_(x.tab.getTitle()).indexOf(mark) >= 0,
+  )
+  if (found) return found.tab.getId()
+  return ensureTab_(n + '주차 ' + mark, monthId)
+}
 
 function writeWeek_(w) {
   if (!w || !w.groups || !w.groups.length) return
-  const yearId = ensureTab_(w.year + '년 목장나눔지', null)
-  const monthId = ensureTab_(w.year + '년 ' + w.month + '월', yearId)
+  const { y, m, d, n } = weekParts_(w)
+  const yearId = ensureTab_(y + '년 목장나눔지', null)
+  const monthId = ensureTab_(y + '년 ' + m + '월', yearId)
+  const weekId = ensureWeekTab_(monthId, m, d, n)
 
   const doc = DocumentApp.openById(docId_())
-  const body = doc.getTab(monthId).asDocumentTab().getBody()
+  const body = doc.getTab(weekId).asDocumentTab().getBody()
+  const dateLabel = m + '/' + d
   for (const g of w.groups) {
+    const all = blocks_(body)
     const block =
-      findBlock_(body, g.leader, w.dateLabel) || findBlock_(body, g.leader, '') || appendTemplate_(doc, body)
-    fillBlock_(block, w, g)
+      all.find((b) => nameOnly_(b.leader) === nameOnly_(g.leader)) ||
+      all.find((b) => nameOnly_(b.leader) === '') ||
+      appendCopy_(doc, body)
+    fillBlock_(block, w, g, dateLabel)
   }
   doc.saveAndClose()
+}
+
+/** 사랑장 표가 모자라면: '기본 양식' 탭 → 없으면 아무 주차 탭의 표를 복사해서 비움 */
+function appendCopy_(doc, body) {
+  let source = null
+  const tpl = findTab_(doc, TEMPLATE_TAB, undefined)
+  if (tpl) source = blocks_(tpl.tab.asDocumentTab().getBody())[0]
+  if (!source) source = blocks_(body)[0]
+  if (!source) {
+    for (const x of allTabs_(doc)) {
+      const b = blocks_(x.tab.asDocumentTab().getBody())[0]
+      if (b) {
+        source = b
+        break
+      }
+    }
+  }
+  if (!source) throw new Error("복사할 사랑장 표('… 나눔지 - ○○○ 사랑장')가 문서에 없어요.")
+  for (const t of source.tables) body.appendTable(t.copy())
+  const all = blocks_(body)
+  const block = all[all.length - 1]
+  clearBlock_(block)
+  return block
+}
+
+/** 복사한 표 비우기: 내용·목원 줄·피드백 */
+function clearBlock_(block) {
+  setCell_(labelCell_(block, '내용'), '')
+  const mt = memberTable_(block)
+  for (let r = mt.header + 1; r < mt.end; r++) {
+    const row = mt.table.getRow(r)
+    clearMemberRow_(row, mt.col)
+  }
+  if (mt.end + 1 < mt.table.getNumRows()) {
+    const fb = mt.table.getRow(mt.end + 1)
+    if (fb.getNumCells() > 0) setCell_(fb.getCell(0), '')
+  }
+}
+
+function clearMemberRow_(row, col) {
+  const at = (c) => (c >= 0 && c < row.getNumCells() ? row.getCell(c) : null)
+  setCell_(at(col.name), '')
+  setCell_(at(col.att), '/')
+  setCell_(at(col.reason), '')
+  setCell_(at(col.bible), '')
+  setCell_(at(col.prayer), '')
 }
 
 /* ── 사랑장 표 묶음(블록) 찾기 ─────────────────────────────
@@ -185,26 +256,6 @@ function blocks_(body) {
 const norm_ = (s) => String(s || '').replace(/\s+/g, '')
 const nameOnly_ = (s) => norm_(String(s || '').replace(/\(.*?\)/g, ''))
 
-function findBlock_(body, leader, date) {
-  return blocks_(body).find((b) => nameOnly_(b.leader) === nameOnly_(leader) && norm_(labelValue_(b, '날짜')) === norm_(date))
-}
-
-/** '기본 양식' 탭 내용을 이 탭 끝에 복사하고 그 블록을 돌려줌 */
-function appendTemplate_(doc, body) {
-  const tpl = findTab_(doc, TEMPLATE_TAB, undefined)
-  if (!tpl) throw new Error("'" + TEMPLATE_TAB + "' 탭이 없어요. 문서 맨 위에 만들어 주세요.")
-  const src = tpl.tab.asDocumentTab().getBody()
-  for (let i = 0; i < src.getNumChildren(); i++) {
-    const el = src.getChild(i).copy()
-    const t = el.getType()
-    if (t === DocumentApp.ElementType.TABLE) body.appendTable(el)
-    else if (t === DocumentApp.ElementType.LIST_ITEM) body.appendListItem(el)
-    else if (t === DocumentApp.ElementType.PARAGRAPH) body.appendParagraph(el)
-  }
-  const all = blocks_(body)
-  if (!all.length) throw new Error("'" + TEMPLATE_TAB + "' 탭에 '나눔지 - ○○○ 사랑장' 제목이 없어요.")
-  return all[all.length - 1]
-}
 
 /* ── 칸 채우기 ─────────────────────────────────────────── */
 
@@ -250,12 +301,13 @@ function memberTable_(block) {
   for (const table of block.tables) {
     for (let r = 0; r < table.getNumRows(); r++) {
       const row = table.getRow(r)
-      const col = { name: -1, att: -1, reason: -1, prayer: -1 }
+      const col = { name: -1, att: -1, reason: -1, bible: -1, prayer: -1 }
       for (let c = 0; c < row.getNumCells(); c++) {
         const t = norm_(row.getCell(c).getText())
         if (col.name < 0 && t.indexOf('이름') === 0) col.name = c
         else if (col.att < 0 && t.indexOf('출석') >= 0) col.att = c
         else if (col.reason < 0 && t.indexOf('불참') >= 0) col.reason = c
+        else if (col.bible < 0 && t.indexOf('성경') >= 0) col.bible = c
         else if (col.prayer < 0 && t.indexOf('기도') >= 0) col.prayer = c
       }
       if (col.name >= 0 && col.att >= 0) {
@@ -273,13 +325,13 @@ function memberTable_(block) {
   throw new Error("표에서 '이름(기수)'·'출석' 칸을 찾지 못했어요.")
 }
 
-function fillBlock_(block, w, g) {
+function fillBlock_(block, w, g, dateLabel) {
   // 제목·목자·날짜·내용
   block.elements.forEach((el) => {
     if (TITLE_RE.test(textOf_(el))) el.replaceText('나눔지\\s*-\\s*.+?\\s*사랑장', '나눔지 - ' + g.leader + ' 사랑장')
   })
   if (w.shepherd) setCell_(labelCell_(block, '목자'), w.shepherd + ' 형제')
-  setCell_(labelCell_(block, '날짜'), w.dateLabel)
+  setCell_(labelCell_(block, '날짜'), dateLabel)
   if (w.content) setCell_(labelCell_(block, '내용'), w.content)
 
   // 목원 줄
@@ -305,8 +357,7 @@ function fillBlock_(block, w, g) {
       // 빈 줄이 없으면 마지막 목원 줄을 복사해서 하나 더
       const last = mt.table.getRow(mt.end - 1)
       row = mt.table.insertTableRow(mt.end, last.copy())
-      for (let c = 0; c < row.getNumCells(); c++) setCell_(row.getCell(c), '')
-      setCell_(cellOf(row, mt.col.att), '/')
+      clearMemberRow_(row, mt.col)
       mt.end++
     }
     setCell_(cellOf(row, mt.col.name), m.label)
