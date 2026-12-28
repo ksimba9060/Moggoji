@@ -16,7 +16,7 @@
  */
 
 const SYNC_URL = 'https://vqoecnkdwdgcichhbnrs.supabase.co/functions/v1/docs-sync'
-const TEMPLATE_TAB = '기본 양식'
+const TEMPLATE_TABS = ['기본 사랑방', '기본 양식'] // 사랑장 표가 모자랄 때 복사해 올 탭
 const TITLE_RE = /나눔지\s*-\s*(.+?)\s*사랑장/
 
 /* ── 실행 ─────────────────────────────────────────────── */
@@ -178,11 +178,14 @@ function writeWeek_(w) {
   doc.saveAndClose()
 }
 
-/** 사랑장 표가 모자라면: '기본 양식' 탭 → 없으면 아무 주차 탭의 표를 복사해서 비움 */
+/** 사랑장 표가 모자라면: '기본 사랑방' 탭의 표 → 없으면 아무 주차 탭의 표를 복사해서 비움 */
 function appendCopy_(doc, body) {
   let source = null
-  const tpl = findTab_(doc, TEMPLATE_TAB, undefined)
-  if (tpl) source = blocks_(tpl.tab.asDocumentTab().getBody())[0]
+  for (const name of TEMPLATE_TABS) {
+    const tpl = findTab_(doc, name, undefined)
+    if (tpl) source = blocks_(tpl.tab.asDocumentTab().getBody())[0]
+    if (source) break
+  }
   if (!source) source = blocks_(body)[0]
   if (!source) {
     for (const x of allTabs_(doc)) {
