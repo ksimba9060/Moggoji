@@ -1,5 +1,5 @@
 /**
- * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드
+ * 모꼬지 목장 앱 → 구글 문서(온라인 목장 보고서) 업로드 — 버전 3
  *
  * 앱의 '온라인 목장 보고서' 화면에서 [업로드]를 누르면 그 주일 보고서가 여기로 와서 문서에 쓰입니다.
  *  - 'YYYY년 목장나눔지' > 'YYYY년 M월' > 'N주차 (M/D)' 탭에서 그 주를 찾습니다(없으면 만듭니다).
@@ -15,6 +15,7 @@
  * 처음 한 번: [배포 → 새 배포 → 웹 앱] 한 뒤, 위 메뉴에서 setup 을 골라 ▶ 실행
  */
 
+const VERSION = '3'
 const SYNC_URL = 'https://vqoecnkdwdgcichhbnrs.supabase.co/functions/v1/docs-sync'
 const TEMPLATE_TABS = ['기본 사랑방', '기본 양식'] // 사랑장 표가 모자랄 때 복사해 올 탭
 const TITLE_RE = /나눔지\s*-\s*(.+?)\s*사랑장/
@@ -42,7 +43,7 @@ function doPost(e) {
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}')
     if (!req.key || req.key !== PropertiesService.getScriptProperties().getProperty('SYNC_KEY')) {
-      return out_({ ok: false, error: '연결 키가 맞지 않아요.' })
+      return out_({ ok: false, version: VERSION, error: '연결 키가 맞지 않아요.' })
     }
     const lock = LockService.getScriptLock()
     lock.waitLock(30000)
@@ -51,9 +52,9 @@ function doPost(e) {
     } finally {
       lock.releaseLock()
     }
-    return out_({ ok: true })
+    return out_({ ok: true, version: VERSION })
   } catch (err) {
-    return out_({ ok: false, error: String((err && err.message) || err) })
+    return out_({ ok: false, version: VERSION, error: '[스크립트 버전 ' + VERSION + '] ' + String((err && err.message) || err) })
   }
 }
 
