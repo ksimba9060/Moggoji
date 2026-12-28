@@ -192,7 +192,7 @@ export function MeetingNote({ week }: { week: string }) {
         <input
           value={draft}
           maxLength={200}
-          placeholder="오늘 목장에서 한 것 (예: 빌립보서 11-12과)"
+          placeholder="오늘 목장에서 한 것"
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
